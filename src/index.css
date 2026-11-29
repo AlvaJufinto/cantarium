@@ -1,6 +1,14 @@
 @import "tailwindcss";
 @import "./styles/custom.css";
 
+@font-face {
+  font-family: "Exsurge Characters";
+  src: url("@vagdur/exsurge/assets/fonts/ExsurgeChar.otf") format("opentype");
+  font-weight: normal;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --color-burgundy: #671012;
   --color-burgundy-dark: #4b0b0d;
