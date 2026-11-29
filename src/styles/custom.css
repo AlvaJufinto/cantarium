@@ -1,0 +1,10 @@
+/* Five-line staff used behind notation placeholders. */
+.staff-lines {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--color-line, #d1d5db) 0,
+    var(--color-line, #d1d5db) 1px,
+    transparent 1px,
+    transparent 25%
+  );
+}

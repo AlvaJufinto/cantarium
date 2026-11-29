@@ -1,0 +1,42 @@
+@import "tailwindcss";
+@import "./styles/custom.css";
+
+@theme {
+  --color-burgundy: #671012;
+  --color-burgundy-dark: #4b0b0d;
+  --color-burgundy-light: #9a1418;
+  --color-olive: #3a6512;
+  --color-gold: #d4af37;
+  --color-ivory: #f2f1e6;
+  --color-offwhite: #f8f8f6;
+  --color-charcoal: #111827;
+  --color-ink-secondary: #4b5563;
+  --color-ink-muted: #6b7280;
+  --color-line: #d1d5db;
+
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: Arial, Helvetica, sans-serif;
+}
+
+@layer base {
+  body {
+    @apply bg-ivory text-charcoal antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-serif;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-gold);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-burgundy);
+    color: #ffffff;
+  }
+}
