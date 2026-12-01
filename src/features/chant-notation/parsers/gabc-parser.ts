@@ -1,4 +1,5 @@
 import { ChantContext, Gabc, Pitch } from '@vagdur/exsurge'
+import type { ClefInfo } from '../types/notation.ts'
 
 export interface ParsedNote {
   /** Visual staff position, including any fractional engraving nudge. */
@@ -38,7 +39,12 @@ export type ParsedElement =
       alText: string[]
       sourceGabc: string
     }
-  | { kind: 'clef' }
+  | { kind: 'clef'; clef: ClefInfo }
+
+interface ExAccidental {
+  staffPosition: number
+  accidentalType: number
+}
 
 /**
  * Exsurge does not declare its notation element classes in its public types, so
@@ -48,6 +54,13 @@ interface ExNote {
   staffPosition: number
   staffPositionOffset?: number
   pitch: { step: number; octave: number } | null
+  sourceGabc?: string
+}
+
+interface ExClef {
+  staffPosition: number
+  octave: number
+  defaultAccidental?: ExAccidental | null
   sourceGabc?: string
 }
 
@@ -72,10 +85,35 @@ interface ExNotation {
   alText?: ExTextSpan[] | null
   accidentalType?: number
   staffPosition?: number
+  octave?: number
+  defaultAccidental?: ExAccidental | null
   sourceGabc?: string
 }
 
 const normalizeStep = (step: number) => ((step % 12) + 12) % 12
+
+function toClef(clef: ExClef) {
+  const sourceGabc = clef.sourceGabc ?? ''
+  const match = /^([cf])/i.exec(sourceGabc.trim())
+  const positionMatch = /([1-5](?!.*[1-5]))/.exec(sourceGabc)
+  const defaultAccidental = clef.defaultAccidental
+    ? {
+        staffPosition: Math.round(clef.defaultAccidental.staffPosition),
+        type: clef.defaultAccidental.accidentalType,
+      }
+    : null
+  const info: ClefInfo = {
+    type: match ? (match[1].toLowerCase() === 'c' ? 'C' : 'F') : 'other',
+    position: positionMatch
+      ? Number(positionMatch[1])
+      : (clef.staffPosition + 1) / 2,
+    staffPosition: clef.staffPosition,
+    octave: clef.octave,
+    flat: defaultAccidental?.type === -1,
+    sourceGabc,
+  }
+  return { info, defaultAccidental }
+}
 
 function toLyric(lyric: ExLyric | undefined): ParsedLyric | null {
   if (!lyric) return null
@@ -96,14 +134,24 @@ export function parseGabc(gabc: string): ParsedElement[] {
   const ctxt = new ChantContext()
   const score = Gabc.createScoreFromSource(ctxt, gabc, false) as unknown as {
     notations?: ExNotation[]
+    startingClef?: ExClef
   }
 
   const elements: ParsedElement[] = []
-  let activeAccidental: { staffPosition: number; type: number } | null = null
+  const startingClef = score.startingClef
+  const initialClef = startingClef ? toClef(startingClef) : null
+  let clefDefaultAccidental = initialClef?.defaultAccidental ?? null
+  if (initialClef && initialClef.info.sourceGabc) {
+    elements.push({ kind: 'clef', clef: initialClef.info })
+  }
+  // A flat clef (cb3/cb4) alters its staff position for the whole chant, and
+  // Exsurge restores that default when accidentals reset at a new word or bar.
+  let activeAccidental: { staffPosition: number; type: number } | null =
+    clefDefaultAccidental
   let previousWasAccidental = false
 
   const resetAccidental = () => {
-    activeAccidental = null
+    activeAccidental = clefDefaultAccidental
   }
 
   for (const notation of score.notations ?? []) {
@@ -117,9 +165,16 @@ export function parseGabc(gabc: string): ParsedElement[] {
     }
 
     if (notation.isClef) {
+      const clef = toClef({
+        staffPosition: notation.staffPosition ?? 0,
+        octave: notation.octave ?? 2,
+        defaultAccidental: notation.defaultAccidental,
+        sourceGabc: notation.sourceGabc,
+      })
+      clefDefaultAccidental = clef.defaultAccidental
       resetAccidental()
       previousWasAccidental = false
-      elements.push({ kind: 'clef' })
+      elements.push({ kind: 'clef', clef: clef.info })
       continue
     }
 

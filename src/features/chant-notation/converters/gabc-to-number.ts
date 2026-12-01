@@ -6,15 +6,23 @@ import type {
   NumberedScoreLine,
   NumberedSyllable,
 } from '../types/notation.ts'
-import type { ParsedElement, ParsedLyric } from '../parsers/gabc-parser.ts'
+import type {
+  ParsedElement,
+  ParsedLyric,
+  ParsedNote,
+} from '../parsers/gabc-parser.ts'
 import { parseGabc } from '../parsers/gabc-parser.ts'
 import {
+  absoluteSemitone,
+  accidentalFromAlteration,
+  alterationOf,
   chooseReferencePitchPosition,
   finalisLetterForMode,
-  letterOfPitchPosition,
+  parseFinalisLetter,
   parseMode,
   PITCH_NAMES,
   pitchPositionToDegree,
+  transpositionSemitonesForFinalis,
 } from './modal-scale.ts'
 
 const HTML_ENTITIES: Record<string, string> = {
@@ -60,46 +68,140 @@ function mergeAnnotations(...groups: string[][]) {
   return Array.from(new Set(groups.flat()))
 }
 
+interface NormalizedFinalisResolution {
+  status: 'normalized'
+  mode: number | null
+  finalisLetter: number
+  finalisSource: 'mode' | 'explicit'
+  originalFinalis: string
+  transpositionSemitones: number
+}
+
+interface NonNormalizedFinalisResolution {
+  status: 'unresolved' | 'conflict'
+  mode: number | null
+  message: string
+}
+
+type FinalisResolution =
+  | NormalizedFinalisResolution
+  | NonNormalizedFinalisResolution
+
+/**
+ * Resolve the source finalis. Mode metadata wins; an explicit finalis is only
+ * used when the mode is missing, and disagreement is reported, never guessed.
+ */
+function resolveFinalis(
+  mode: string | null | undefined,
+  explicitFinalis: string | null | undefined,
+): FinalisResolution {
+  const parsedMode = parseMode(mode)
+  const explicitProvided = Boolean(explicitFinalis?.trim())
+  const explicitLetter = parseFinalisLetter(explicitFinalis)
+
+  if (parsedMode !== null) {
+    const modeFinalis = finalisLetterForMode(parsedMode)
+    const modeFinalisName = PITCH_NAMES[modeFinalis]
+    if (explicitProvided && explicitLetter === null) {
+      return {
+        status: 'conflict',
+        mode: parsedMode,
+        message: `Mode ${parsedMode} has finalis ${modeFinalisName}, but "${explicitFinalis}" is not a valid finalis.`,
+      }
+    }
+    if (explicitLetter !== null && explicitLetter !== modeFinalis) {
+      return {
+        status: 'conflict',
+        mode: parsedMode,
+        message: `Mode ${parsedMode} has finalis ${modeFinalisName}, but the explicit finalis is ${PITCH_NAMES[explicitLetter]}.`,
+      }
+    }
+    return {
+      status: 'normalized',
+      mode: parsedMode,
+      finalisLetter: modeFinalis,
+      finalisSource: 'mode',
+      originalFinalis: modeFinalisName,
+      transpositionSemitones: transpositionSemitonesForFinalis(modeFinalis),
+    }
+  }
+
+  if (explicitLetter !== null) {
+    return {
+      status: 'normalized',
+      mode: null,
+      finalisLetter: explicitLetter,
+      finalisSource: 'explicit',
+      originalFinalis: PITCH_NAMES[explicitLetter],
+      transpositionSemitones: transpositionSemitonesForFinalis(explicitLetter),
+    }
+  }
+
+  return {
+    status: 'unresolved',
+    mode: null,
+    message: explicitProvided
+      ? `"${explicitFinalis}" is not a valid finalis and no mode metadata is available. Showing untransposed numbers with C = 1.`
+      : mode
+        ? `Mode "${mode}" is not a valid Gregorian mode (1-8). Showing untransposed numbers with C = 1.`
+        : 'No mode or finalis metadata is available. Showing untransposed numbers with C = 1.',
+  }
+}
+
 export function convertGabcToNumberedScore(
   gabc: string,
   mode: string | null | undefined,
+  explicitFinalis?: string | null,
 ): NumberedScore {
   const elements = parseGabc(gabc)
+  const clefs = elements.flatMap((element) =>
+    element.kind === 'clef' ? [element.clef] : [],
+  )
   const pitchPositions = elements.flatMap((element) =>
     element.kind === 'neume'
       ? element.notes.map((note) => note.pitchPosition)
       : [],
   )
 
-  const parsedMode = parseMode(mode)
-  const finalPitchPosition = pitchPositions[pitchPositions.length - 1]
-  const finalisLetter =
-    parsedMode === null
-      ? finalPitchPosition === undefined
-        ? 0
-        : letterOfPitchPosition(finalPitchPosition)
-      : finalisLetterForMode(parsedMode)
-  const referencePitchPosition = chooseReferencePitchPosition(
-    finalisLetter,
-    pitchPositions,
-    finalPitchPosition,
-  )
+  const resolution = resolveFinalis(mode, explicitFinalis)
+  const normalized = resolution.status === 'normalized'
+  let finalisLetter = 0
+  let transpositionSemitones = 0
+  if (resolution.status === 'normalized') {
+    finalisLetter = resolution.finalisLetter
+    transpositionSemitones = resolution.transpositionSemitones
+  }
 
-  const toNote = (note: {
-    pitchPosition: number
-    pitchStep: number
-    accidental?: NumberedNote['accidental']
-    sourceGabc: string
-  }): NumberedNote => {
+  const finalPitchPosition = pitchPositions[pitchPositions.length - 1]
+  // The anchor is the least-dots band of the finalis letter. Transposing it by
+  // the same diatonic distance keeps every degree and octave dot unchanged.
+  const referencePitchPosition =
+    chooseReferencePitchPosition(
+      finalisLetter,
+      pitchPositions,
+      normalized ? finalPitchPosition : undefined,
+    ) - finalisLetter
+
+  const toNote = (note: ParsedNote): NumberedNote => {
+    const normalizedPitchPosition = note.pitchPosition - finalisLetter
     const { degree, octave } = pitchPositionToDegree(
-      note.pitchPosition,
+      normalizedPitchPosition,
       referencePitchPosition,
     )
+    // `pitchStep` loses Cb/B# octave crossings, so rebuild the source semitone
+    // from the diatonic position and the source accidental instead.
+    const normalizedAlteration =
+      absoluteSemitone(note.pitchPosition, alterationOf(note.accidental)) +
+      transpositionSemitones -
+      absoluteSemitone(normalizedPitchPosition)
+    const accidental = accidentalFromAlteration(normalizedAlteration)
     return {
       degree,
       octave,
-      ...(note.accidental ? { accidental: note.accidental } : {}),
+      ...(accidental ? { accidental } : {}),
+      ...(note.accidental ? { sourceAccidental: note.accidental } : {}),
       pitchPosition: note.pitchPosition,
+      normalizedPitchPosition,
       pitchStep: note.pitchStep,
       sourceGabc: note.sourceGabc,
     }
@@ -272,12 +374,31 @@ export function convertGabcToNumberedScore(
     }
   }
 
+  if (resolution.status === 'normalized') {
+    return {
+      status: 'normalized',
+      mode: resolution.mode,
+      originalFinalis: resolution.originalFinalis,
+      finalisSource: resolution.finalisSource,
+      normalizedFinalis: 'C',
+      transpositionSemitones: resolution.transpositionSemitones,
+      referencePitchPosition,
+      clefs,
+      noteCount: pitchPositions.length,
+      lines,
+    }
+  }
+
   return {
-    mode: parsedMode,
-    finalis:
-      PITCH_NAMES[finalisLetter] ?? PITCH_NAMES[0],
-    finalisSource: parsedMode === null ? 'inferred' : 'mode',
+    status: resolution.status,
+    message: resolution.message,
+    mode: resolution.mode,
+    originalFinalis: null,
+    finalisSource: 'unknown',
+    normalizedFinalis: null,
+    transpositionSemitones: null,
     referencePitchPosition,
+    clefs,
     noteCount: pitchPositions.length,
     lines,
   }

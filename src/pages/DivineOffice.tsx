@@ -1,13 +1,16 @@
 import RepertoirePage from '../components/catalogue/RepertoirePage'
+import { useI18n } from '../i18n/useI18n'
 
 export default function DivineOffice() {
+  const { t } = useI18n()
+
   return (
     <RepertoirePage
       repertoire="office"
-      eyebrow="Repertoire"
-      title="Divine Office"
-      description="Hymns, antiphons, psalms, and responsories sung throughout the liturgical hours, from Matins to Compline."
-      searchPlaceholder="Search Office chants"
+      eyebrow={t('repertoire.eyebrow')}
+      title={t('repertoire.office.title')}
+      description={t('repertoire.office.description')}
+      searchPlaceholder={t('repertoire.office.searchPlaceholder')}
     />
   )
 }

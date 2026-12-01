@@ -1,4 +1,6 @@
 import { useMemo } from 'react'
+import { useI18n } from '../../i18n/useI18n'
+import type { TranslationKey } from '../../i18n'
 import { useChantBrowser } from '../../hooks/useChantBrowser'
 import {
   buildFilterOptions,
@@ -11,27 +13,26 @@ import FilterPanel from '../ui/FilterPanel'
 import Pagination from '../ui/Pagination'
 import SearchBar from '../ui/SearchBar'
 
-const SORT_OPTIONS: { value: ChantSort; label: string }[] = [
-  { value: 'incipit', label: 'Incipit A–Z' },
-  { value: 'mode', label: 'Mode' },
-  { value: 'id-asc', label: 'Chant ID ascending' },
-  { value: 'id-desc', label: 'Chant ID descending' },
+const SORT_OPTIONS: { value: ChantSort; labelKey: TranslationKey }[] = [
+  { value: 'incipit', labelKey: 'browser.sort.incipit' },
+  { value: 'mode', labelKey: 'browser.sort.mode' },
+  { value: 'id-asc', labelKey: 'browser.sort.idAsc' },
+  { value: 'id-desc', labelKey: 'browser.sort.idDesc' },
 ]
 
 type RepertoireBrowserProps = {
   chants: Chant[]
   tagNames: Map<number, string>
   searchPlaceholder: string
-  initialQuery?: string
 }
 
 export default function RepertoireBrowser({
   chants,
   tagNames,
   searchPlaceholder,
-  initialQuery = '',
 }: RepertoireBrowserProps) {
-  const browser = useChantBrowser(chants, tagNames, initialQuery)
+  const { t } = useI18n()
+  const browser = useChantBrowser(chants, tagNames)
   const options = useMemo(
     () => buildFilterOptions(chants, tagNames),
     [chants, tagNames],
@@ -43,12 +44,13 @@ export default function RepertoireBrowser({
         <SearchBar
           value={browser.query}
           onChange={browser.setQuery}
+          onSubmit={browser.submitQuery}
           placeholder={searchPlaceholder}
           className="w-full lg:max-w-sm"
         />
         <label className="block lg:w-56">
           <span className="text-xs uppercase tracking-widest text-ink-muted">
-            Sort by
+            {t('browser.sortBy')}
           </span>
           <select
             value={browser.sort}
@@ -59,7 +61,7 @@ export default function RepertoireBrowser({
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.labelKey)}
               </option>
             ))}
           </select>
@@ -79,7 +81,7 @@ export default function RepertoireBrowser({
         <span className="font-semibold text-charcoal">
           {browser.total.toLocaleString()}
         </span>{' '}
-        chants
+        {t('common.chants')}
       </p>
 
       <div className="mt-2">

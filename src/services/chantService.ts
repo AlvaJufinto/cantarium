@@ -149,14 +149,17 @@ const OFFICE_PART_LABELS: Record<string, string> = {
   rb: 'Responsorium breve',
 }
 
-export function officePartLabel(code: string | null | undefined) {
-  if (!code) return 'Unclassified'
+export function officePartLabel(
+  code: string | null | undefined,
+  unclassified = 'Unclassified',
+) {
+  if (!code) return unclassified
   return OFFICE_PART_LABELS[code] ?? code
 }
 
-export function chantTitle(chant: Chant) {
+export function chantTitle(chant: Chant, fallback = `Chant #${chant.id}`) {
   const incipit = chant.incipit.trim()
-  return incipit || `Chant #${chant.id}`
+  return incipit || fallback
 }
 
 export const STANDARD_MODES = ['1', '2', '3', '4', '5', '6', '7', '8']
@@ -174,14 +177,6 @@ export interface ChantFilters {
   version: string
   tag: string
   source: string
-}
-
-export const EMPTY_FILTERS: ChantFilters = {
-  officePart: '',
-  mode: '',
-  version: '',
-  tag: '',
-  source: '',
 }
 
 const searchTextCache = new WeakMap<Chant, string>()

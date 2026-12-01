@@ -35,7 +35,7 @@ export default function RepertoirePage({
     [dataset],
   )
 
-  if (error) return <ErrorState message={error} />
+  if (error) return <ErrorState />
   if (!dataset) return <LoadingState />
 
   return (

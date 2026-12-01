@@ -1,10 +1,13 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router'
+import { useI18n } from '../../i18n/useI18n'
 import PageContainer from '../ui/PageContainer'
 import SearchBar from '../ui/SearchBar'
+import LanguageSwitcher from './LanguageSwitcher'
 import Navigation from './Navigation'
 
 export default function AppHeader() {
+  const { t } = useI18n()
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
 
@@ -18,10 +21,10 @@ export default function AppHeader() {
       <PageContainer className="flex flex-wrap items-center justify-between gap-4 py-5">
         <Link to="/" className="group">
           <span className="block font-serif text-2xl leading-none text-charcoal transition-colors group-hover:text-burgundy sm:text-3xl">
-            Cantarium
+            {t('app.title')}
           </span>
           <span className="mt-2 block text-xs uppercase tracking-widest text-ink-muted">
-            Archive of Gregorian Chant
+            {t('app.subtitle')}
           </span>
         </Link>
         <div className="flex items-center gap-6">
@@ -30,14 +33,9 @@ export default function AppHeader() {
             value={query}
             onChange={setQuery}
             onSubmit={submitSearch}
-            placeholder="Search the archive"
+            placeholder={t('header.searchPlaceholder')}
           />
-          <button
-            type="button"
-            className="hidden text-sm text-ink-secondary transition-colors hover:text-burgundy sm:block"
-          >
-            Sign in
-          </button>
+          <LanguageSwitcher />
         </div>
       </PageContainer>
       <Navigation />

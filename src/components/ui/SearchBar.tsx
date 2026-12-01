@@ -1,4 +1,5 @@
 import { Search, X } from 'lucide-react'
+import { useI18n } from '../../i18n/useI18n'
 
 type SearchBarProps = {
   value: string
@@ -13,10 +14,11 @@ export default function SearchBar({
   value,
   onChange,
   onSubmit,
-  placeholder = 'Search chants',
+  placeholder,
   size = 'sm',
   className = '',
 }: SearchBarProps) {
+  const { t } = useI18n()
   const sizing =
     size === 'lg' ? 'h-12 gap-3 px-4 text-base' : 'h-10 gap-2 px-3 text-sm'
 
@@ -34,18 +36,18 @@ export default function SearchBar({
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        aria-label="Search chants"
-        placeholder={placeholder}
+        aria-label={t('common.searchChants')}
+        placeholder={placeholder ?? t('common.searchChants')}
         className="w-full bg-transparent text-charcoal placeholder:text-ink-muted focus:outline-none"
       />
       {value && (
         <button
           type="button"
           onClick={() => onChange('')}
-          aria-label="Clear search"
-          className="shrink-0 text-ink-muted transition-colors hover:text-burgundy"
+          aria-label={t('common.clearSearch')}
+          className="text-ink-muted transition-colors hover:text-burgundy"
         >
-          <X className="size-4" aria-hidden />
+          <X aria-hidden className="size-4" />
         </button>
       )}
     </form>

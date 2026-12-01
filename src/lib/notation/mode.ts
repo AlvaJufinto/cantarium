@@ -9,7 +9,24 @@ const ROMAN: Record<string, string> = {
   '8': 'VIII',
 }
 
+const MODE_NAMES: Record<string, string> = {
+  '1': 'Dorian',
+  '2': 'Hypodorian',
+  '3': 'Phrygian',
+  '4': 'Hypophrygian',
+  '5': 'Lydian',
+  '6': 'Hypolydian',
+  '7': 'Mixolydian',
+  '8': 'Hypomixolydian',
+}
+
 export function formatMode(mode: string | null | undefined) {
   if (!mode) return ''
   return ROMAN[mode] ?? mode
+}
+
+/** Traditional name for a Gregorian mode number, or empty when unknown. */
+export function formatModeName(mode: string | null | undefined) {
+  if (!mode) return ''
+  return MODE_NAMES[mode] ?? ''
 }

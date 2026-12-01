@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import type { NumberedScore as NumberedScoreData } from '../types/notation.ts'
 import { convertGabcToNumberedScore } from '../converters/gabc-to-number.ts'
 import NotationDocument from '../document/NotationDocument.tsx'
+import { useI18n } from '../../../i18n/useI18n'
 
 type NotationState =
   | { status: 'empty' }
@@ -17,6 +18,7 @@ export default function NumberedNotation({
   mode?: string | null
   title?: string
 }) {
+  const { t } = useI18n()
   const state = useMemo<NotationState>(() => {
     if (!gabc.trim()) return { status: 'empty' }
     try {
@@ -35,7 +37,7 @@ export default function NumberedNotation({
   if (state.status === 'empty') {
     return (
       <p className="border border-line bg-offwhite px-4 py-6 text-sm italic text-ink-muted">
-        Numbered notation is unavailable for this chant.
+        {t('notation.numberedUnavailable')}
       </p>
     )
   }
@@ -44,19 +46,40 @@ export default function NumberedNotation({
     return (
       <div className="border border-line bg-offwhite px-4 py-6 text-sm text-ink-secondary">
         <p className="font-serif text-base text-charcoal">
-          The numbered notation could not be generated.
+          {t('notation.numberedError')}
         </p>
-        <p className="mt-2 text-xs text-ink-muted">
-          The chant record is intact; only the notation display failed.
-        </p>
+        <p className="mt-2 text-xs text-ink-muted">{t('notation.intact')}</p>
       </div>
     )
   }
 
   return (
-    <NotationDocument
-      score={state.score}
-      title={title?.trim() || 'Not angka'}
-    />
+    <div className="space-y-3">
+      {state.score.status !== 'normalized' && (
+        <div
+          role="status"
+          className={`border px-4 py-3 text-sm ${
+            state.score.status === 'conflict'
+              ? 'border-burgundy/40 bg-[#fbeaea] text-burgundy'
+              : 'border-line bg-[#fbf6e8] text-ink-secondary'
+          }`}
+        >
+          <p className="font-serif text-base text-charcoal">
+            {state.score.status === 'conflict'
+              ? t('notation.modalConflict')
+              : t('notation.modalUnknown')}
+          </p>
+          <p className="mt-1 text-xs">
+            {state.score.status === 'conflict'
+              ? t('notation.messageConflict')
+              : t('notation.messageUnresolved')}
+          </p>
+        </div>
+      )}
+      <NotationDocument
+        score={state.score}
+        title={title?.trim() || t('notation.defaultTitle')}
+      />
+    </div>
   )
 }

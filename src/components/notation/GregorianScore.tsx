@@ -1,11 +1,13 @@
 import { ChantContext, Gabc, type ChantScore } from '@vagdur/exsurge'
 import { useEffect, useRef, useState } from 'react'
+import { useI18n } from '../../i18n/useI18n'
 
 type RenderStatus = 'loading' | 'ready' | 'empty' | 'error'
 
 const FONT_STACK = "Georgia, 'Times New Roman', serif"
 
 export default function GregorianScore({ gabc }: { gabc: string }) {
+  const { t } = useI18n()
   const containerRef = useRef<HTMLDivElement>(null)
   const [status, setStatus] = useState<RenderStatus>(
     gabc.trim() ? 'loading' : 'empty',
@@ -67,10 +69,7 @@ export default function GregorianScore({ gabc }: { gabc: string }) {
           try {
             const svg = score.createSvgNode(ctxt)
             svg.setAttribute('role', 'img')
-            svg.setAttribute(
-              'aria-label',
-              'Gregorian square notation for this chant',
-            )
+            svg.setAttribute('aria-label', t('notation.gregorianAria'))
             svg.setAttribute('focusable', 'false')
             svg.style.display = 'block'
             svg.style.width = '100%'
@@ -113,27 +112,27 @@ export default function GregorianScore({ gabc }: { gabc: string }) {
       observer.disconnect()
       container.replaceChildren()
     }
-  }, [gabc])
+  }, [gabc, t])
 
   return (
     <div>
       {status === 'loading' && (
         <p className="py-8 text-center text-xs uppercase tracking-widest text-ink-muted">
-          Rendering Gregorian notation…
+          {t('notation.rendering')}
         </p>
       )}
       {status === 'empty' && (
         <p className="border border-line bg-offwhite px-4 py-6 text-sm italic text-ink-muted">
-          Gregorian notation is unavailable for this chant.
+          {t('notation.gregorianUnavailable')}
         </p>
       )}
       {status === 'error' && (
         <div className="border border-line bg-offwhite px-4 py-6 text-sm text-ink-secondary">
           <p className="font-serif text-base text-charcoal">
-            The Gregorian notation could not be rendered.
+            {t('notation.gregorianError')}
           </p>
           <p className="mt-2 text-xs text-ink-muted">
-            The chant record is intact; only the notation display failed.
+            {t('notation.intact')}
           </p>
         </div>
       )}

@@ -7,6 +7,8 @@ import { ErrorState, LoadingState } from '../components/ui/DatasetStatus'
 import ModeBadge from '../components/ui/ModeBadge'
 import PageContainer from '../components/ui/PageContainer'
 import { useChantDataset } from '../hooks/useChantDataset'
+import { useI18n } from '../i18n/useI18n'
+import type { TranslationKey } from '../i18n'
 import {
   chantTitle,
   getAdjacentChants,
@@ -25,17 +27,17 @@ const REPERTOIRE_ROUTES: Record<Repertoire, string> = {
   other: '/other-chants',
 }
 
-const REPERTOIRE_LABELS: Record<Repertoire, string> = {
-  mass: 'Mass Chants',
-  office: 'Divine Office',
-  other: 'Other Chants',
+const REPERTOIRE_LABELS: Record<Repertoire, TranslationKey> = {
+  mass: 'repertoire.mass.title',
+  office: 'repertoire.office.title',
+  other: 'repertoire.other.title',
 }
 
 export default function ChantDetail() {
   const { chantId } = useParams()
   const { dataset, error } = useChantDataset()
 
-  if (error) return <ErrorState message={error} />
+  if (error) return <ErrorState />
   if (!dataset) return <LoadingState />
 
   return <ChantDetailContent dataset={dataset} chantId={chantId} />
@@ -48,6 +50,7 @@ function ChantDetailContent({
   dataset: GregobaseDataset
   chantId: string | undefined
 }) {
+  const { t } = useI18n()
   const id = Number(chantId)
   const chant = Number.isInteger(id) ? getChantById(dataset, id) : undefined
 
@@ -56,27 +59,26 @@ function ChantDetailContent({
       <PageContainer className="py-20">
         <div className="mx-auto max-w-xl border border-line bg-white p-8 text-center">
           <p className="text-xs uppercase tracking-widest text-burgundy">
-            Not found
+            {t('chant.notFoundEyebrow')}
           </p>
           <h1 className="mt-3 font-serif text-3xl text-charcoal">
-            Chant not found
+            {t('chant.notFoundTitle')}
           </h1>
           <p className="mt-3 text-sm text-ink-secondary">
-            No chant matches the identifier “{chantId ?? 'unknown'}”. It may have
-            been removed, or the link may be incorrect.
+            {t('chant.notFoundMessage', { id: chantId ?? '—' })}
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Link
               to="/"
               className="bg-burgundy px-4 py-2 text-sm text-white transition-colors hover:bg-burgundy-dark"
             >
-              Back to home
+              {t('common.backToHome')}
             </Link>
             <Link
               to="/mass-chants"
               className="border border-line px-4 py-2 text-sm transition-colors hover:border-burgundy hover:text-burgundy"
             >
-              Browse the repertoire
+              {t('common.browseRepertoire')}
             </Link>
           </div>
         </div>
@@ -88,6 +90,9 @@ function ChantDetailContent({
   const sources = resolveChantSources(dataset, chant)
   const tags = resolveChantTags(dataset, chant)
   const { previous, next } = getAdjacentChants(dataset, chant)
+  const repertoireLabel = t(REPERTOIRE_LABELS[repertoire])
+  const title = (item: typeof chant) =>
+    chantTitle(item, t('common.chantNumber', { id: item.id }))
 
   const related = dataset.chants
     .filter(
@@ -108,22 +113,22 @@ function ChantDetailContent({
         to={REPERTOIRE_ROUTES[repertoire]}
         className="text-xs uppercase tracking-widest text-ink-muted transition-colors hover:text-burgundy"
       >
-        ← {REPERTOIRE_LABELS[repertoire]}
+        {t('chant.backTo', { name: repertoireLabel })}
       </Link>
 
       <header className="mt-4 border-b border-line pb-8">
         <p className="text-xs uppercase tracking-widest text-burgundy">
-          {REPERTOIRE_LABELS[repertoire]} ·{' '}
-          {officePartLabel(chant.office_part)}
+          {repertoireLabel} ·{' '}
+          {officePartLabel(chant.office_part, t('common.unclassified'))}
         </p>
         <h1 className="mt-3 font-serif text-4xl leading-tight text-charcoal">
-          {chantTitle(chant)}
+          {title(chant)}
         </h1>
         <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-secondary">
           <ModeBadge mode={chant.mode} />
-          <span>Chant #{chant.id}</span>
+          <span>{t('chant.chantNumber', { id: chant.id })}</span>
           {chant.version && <span>{chant.version}</span>}
-          {chant.initial === 1 && <span>Decorative initial</span>}
+          {chant.initial === 1 && <span>{t('chant.decorativeInitial')}</span>}
         </div>
       </header>
 
@@ -134,7 +139,7 @@ function ChantDetailContent({
               id="chant-notation"
               className="font-serif text-2xl text-charcoal"
             >
-              Chant text and notation
+              {t('chant.textNotation')}
             </h2>
             <div className="mt-6">
               <GabcDisplay
@@ -142,7 +147,7 @@ function ChantDetailContent({
                 gabcVerses={chant.gabc_verses}
                 texVerses={chant.tex_verses}
                 mode={chant.mode}
-                title={chantTitle(chant)}
+                title={title(chant)}
               />
             </div>
           </section>
@@ -153,7 +158,7 @@ function ChantDetailContent({
                 id="chant-commentary"
                 className="font-serif text-2xl text-charcoal"
               >
-                Commentary
+                {t('chant.commentary')}
               </h2>
               {commentary && (
                 <p className="mt-4 max-w-2xl whitespace-pre-line leading-relaxed text-ink-secondary">
@@ -163,7 +168,7 @@ function ChantDetailContent({
               {remarks && (
                 <div className="mt-4">
                   <h3 className="text-xs uppercase tracking-widest text-ink-muted">
-                    Remarks
+                    {t('chant.remarks')}
                   </h3>
                   <p className="mt-2 max-w-2xl whitespace-pre-line leading-relaxed text-ink-secondary">
                     {remarks}
@@ -176,7 +181,9 @@ function ChantDetailContent({
 
         <aside className="space-y-10">
           <section>
-            <h2 className="font-serif text-xl text-charcoal">Metadata</h2>
+            <h2 className="font-serif text-xl text-charcoal">
+              {t('chant.metadata')}
+            </h2>
             <div className="mt-4">
               <ChantMetadata chant={chant} />
             </div>
@@ -184,7 +191,7 @@ function ChantDetailContent({
 
           <section>
             <h2 className="font-serif text-xl text-charcoal">
-              Source references
+              {t('chant.sourceReferences')}
             </h2>
             {sources.length > 0 ? (
               <div className="mt-3">
@@ -192,20 +199,22 @@ function ChantDetailContent({
               </div>
             ) : (
               <p className="mt-3 text-sm italic text-ink-muted">
-                No source references are recorded for this chant.
+                {t('chant.noSources')}
               </p>
             )}
           </section>
 
           <section>
-            <h2 className="font-serif text-xl text-charcoal">Tags</h2>
+            <h2 className="font-serif text-xl text-charcoal">
+              {t('chant.tags')}
+            </h2>
             {tags.length > 0 ? (
               <div className="mt-3">
                 <ChantTagList tags={tags} />
               </div>
             ) : (
               <p className="mt-3 text-sm italic text-ink-muted">
-                No tags are assigned to this chant.
+                {t('chant.noTags')}
               </p>
             )}
           </section>
@@ -213,7 +222,7 @@ function ChantDetailContent({
           {related.length > 0 && (
             <section>
               <h2 className="font-serif text-xl text-charcoal">
-                Related chants
+                {t('chant.related')}
               </h2>
               <ul className="mt-3 space-y-2 text-sm">
                 {related.map((item) => (
@@ -222,7 +231,7 @@ function ChantDetailContent({
                       to={`/chants/${item.id}`}
                       className="flex items-baseline justify-between gap-3 transition-colors hover:text-burgundy"
                     >
-                      <span>{chantTitle(item)}</span>
+                      <span>{title(item)}</span>
                       <span className="shrink-0 text-xs text-ink-muted">
                         #{item.id}
                       </span>
@@ -236,7 +245,7 @@ function ChantDetailContent({
       </div>
 
       <nav
-        aria-label="Chant navigation"
+        aria-label={t('chant.navigation')}
         className="mt-12 grid gap-3 border-t border-line pt-6 sm:grid-cols-2"
       >
         {previous ? (
@@ -245,10 +254,10 @@ function ChantDetailContent({
             className="group border border-line bg-white p-4 transition-colors hover:border-burgundy"
           >
             <span className="text-xs uppercase tracking-widest text-ink-muted">
-              ← Previous
+              {t('chant.previous')}
             </span>
             <span className="mt-1 block font-serif text-lg text-charcoal transition-colors group-hover:text-burgundy">
-              {chantTitle(previous)}
+              {title(previous)}
             </span>
             <span className="mt-0.5 block text-xs text-ink-muted">
               #{previous.id}
@@ -256,7 +265,7 @@ function ChantDetailContent({
           </Link>
         ) : (
           <span className="border border-line bg-offwhite p-4 text-xs uppercase tracking-widest text-ink-muted">
-            First chant in the archive
+            {t('chant.first')}
           </span>
         )}
         {next ? (
@@ -265,10 +274,10 @@ function ChantDetailContent({
             className="group border border-line bg-white p-4 text-right transition-colors hover:border-burgundy"
           >
             <span className="text-xs uppercase tracking-widest text-ink-muted">
-              Next →
+              {t('chant.next')}
             </span>
             <span className="mt-1 block font-serif text-lg text-charcoal transition-colors group-hover:text-burgundy">
-              {chantTitle(next)}
+              {title(next)}
             </span>
             <span className="mt-0.5 block text-xs text-ink-muted">
               #{next.id}
@@ -276,7 +285,7 @@ function ChantDetailContent({
           </Link>
         ) : (
           <span className="border border-line bg-offwhite p-4 text-right text-xs uppercase tracking-widest text-ink-muted">
-            Last chant in the archive
+            {t('chant.last')}
           </span>
         )}
       </nav>

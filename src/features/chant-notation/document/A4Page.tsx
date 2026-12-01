@@ -1,83 +1,86 @@
-import { memo } from 'react'
-import type { NumberedScoreLine } from '../types/notation.ts'
-import NumberedScoreLineView from '../renderers/NumberedScoreLine.tsx'
-import { A4, CONTENT_HEIGHT_MM, LINE_GAP_PX } from './constants.ts'
+/** @format */
 
-/**
- * One printable A4 sheet. It carries no editor chrome: no shadow, no handles,
- * no selection outline. The preview wraps it in a decorative frame, the export
- * renderer rasterises it directly, so both show the same document.
- *
- * CONTENT_HEIGHT_PX is the pagination budget; the inner content box must stay
- * exactly this tall or pagination and rendering would disagree.
- */
+import { memo } from "react";
+
+import { useI18n } from "../../../i18n/useI18n";
+import NumberedScoreLineView from "../renderers/NumberedScoreLine.tsx";
+import type { NumberedScoreLine } from "../types/notation.ts";
+import { A4, CONTENT_HEIGHT_MM, LINE_GAP_PX } from "./constants.ts";
+
+const TRANSCRIBER = "Andrew Hinkley";
+const VERSION = "Solesmes";
+const NOTATION_AUTHOR = "Stanislaus Alva";
+
 function A4Page({
-  lines,
-  pageNumber,
-  pageCount,
-  title,
-  subtitle,
-  finalisLabel,
+	lines,
+	pageNumber,
+	pageCount,
+	title,
+	originalFinalis,
+	showMetadata,
 }: {
-  lines: NumberedScoreLine[]
-  pageNumber: number
-  pageCount: number
-  title: string
-  subtitle: string
-  finalisLabel: string
+	lines: NumberedScoreLine[];
+	pageNumber: number;
+	pageCount: number;
+	title: string;
+	originalFinalis: string | null;
+	showMetadata: boolean;
 }) {
-  return (
-    <article
-      className="a4-page relative bg-white text-charcoal"
-      style={{
-        width: `${A4.widthMm}mm`,
-        height: `${A4.heightMm}mm`,
-        padding: `${A4.marginMm}mm`,
-      }}
-      aria-label={`A4 page ${pageNumber} of ${pageCount}`}
-    >
-      <header
-        className="flex items-baseline justify-between gap-4 border-b border-line pb-1.5"
-        style={{ height: `${A4.headerMm}mm` }}
-      >
-        <h2 className="min-w-0 truncate font-serif text-[1.05rem] leading-tight text-charcoal">
-          {title}
-        </h2>
-        <span className="shrink-0 text-[0.6rem] uppercase tracking-[0.18em] text-ink-muted">
-          {subtitle}
-        </span>
-      </header>
+	const { t } = useI18n();
 
-      <div
-        className="overflow-hidden"
-        style={{
-          // CONTENT_HEIGHT_MM and CONTENT_HEIGHT_PX are the same length; the
-          // paginator budgets against the px form.
-          height: `${CONTENT_HEIGHT_MM}mm`,
-          marginTop: `${A4.sectionGapMm}mm`,
-        }}
-      >
-        <div className="flex flex-col" style={{ rowGap: `${LINE_GAP_PX}px` }}>
-          {lines.map((line, index) => (
-            <NumberedScoreLineView key={index} line={line} />
-          ))}
-        </div>
-      </div>
+	return (
+		<article
+			className="a4-page relative bg-white text-charcoal"
+			style={{
+				width: `${A4.widthMm}mm`,
+				height: `${A4.heightMm}mm`,
+				padding: `${A4.marginMm}mm`,
+			}}
+			aria-label={t("notation.a4Page", {
+				page: pageNumber,
+				total: pageCount,
+			})}
+		>
+			{showMetadata && (
+				<header
+					className="grid grid-cols-[1fr_auto] items-start gap-6 border-b border-line pb-3"
+					style={{ height: `${A4.headerMm}mm` }}
+				>
+					<h2 className="min-w-0 break-words pt-1 font-serif text-[1.2rem] leading-snug text-charcoal">
+						{title}
+					</h2>
 
-      <footer
-        className="flex items-center justify-between border-t border-line pt-1 text-[0.6rem] uppercase tracking-[0.18em] text-ink-muted"
-        style={{
-          height: `${A4.footerMm}mm`,
-          marginTop: `${A4.sectionGapMm}mm`,
-        }}
-      >
-        <span>{finalisLabel}</span>
-        <span>
-          Page {pageNumber} / {pageCount}
-        </span>
-      </footer>
-    </article>
-  )
+					<dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-1 pt-1 text-[0.55rem] leading-relaxed text-ink-secondary">
+						<dt className="font-medium">Ditranskripsi oleh</dt>
+						<dd className="text-right">{TRANSCRIBER}</dd>
+
+						<dt className="font-medium">Versi</dt>
+						<dd className="text-right">{VERSION}</dd>
+
+						<dt className="font-medium">Do asli</dt>
+						<dd className="text-right">{originalFinalis ?? "—"}</dd>
+
+						<dt className="font-medium">Not angka oleh</dt>
+						<dd className="text-right">{NOTATION_AUTHOR}</dd>
+					</dl>
+				</header>
+			)}
+
+			<div
+				className="overflow-hidden"
+				style={{
+					height: `${CONTENT_HEIGHT_MM}mm`,
+					marginTop: showMetadata ? `${A4.sectionGapMm}mm` : 0,
+				}}
+			>
+				<div className="flex flex-col" style={{ rowGap: `${LINE_GAP_PX}px` }}>
+					{lines.map((line, index) => (
+						<NumberedScoreLineView key={index} line={line} />
+					))}
+				</div>
+			</div>
+		</article>
+	);
 }
 
-export default memo(A4Page)
+export default memo(A4Page);

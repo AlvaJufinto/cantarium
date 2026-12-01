@@ -1,71 +1,106 @@
-import PageContainer from '../components/ui/PageContainer'
-import SectionHeading from '../components/ui/SectionHeading'
+/** @format */
+
+import PageContainer from "../components/ui/PageContainer";
+import SectionHeading from "../components/ui/SectionHeading";
+import { useI18n } from "../i18n/useI18n";
+
+const acknowledgements = [
+	{
+		name: "GregoBase",
+		description: "about.credits.gregobase",
+		url: "https://gregobase.selapa.net/",
+	},
+	{
+		name: "jgabc",
+		description: "about.credits.jgabc",
+		url: "https://github.com/bbloomf/jgabc",
+	},
+	{
+		name: "Exsurge",
+		description: "about.credits.exsurge",
+		url: "https://github.com/vagdur/exsurge",
+	},
+	{
+		name: "Gregorio",
+		description: "about.credits.gregorio",
+		url: "https://gregorio-project.github.io/",
+	},
+] as const;
 
 export default function About() {
-  return (
-    <PageContainer className="py-12 lg:py-16">
-      <div className="max-w-3xl">
-        <SectionHeading
-          level="h1"
-          eyebrow="About"
-          title="About Cantarium"
-          description="A digital archive for browsing and studying Gregorian chant."
-        />
+	const { t } = useI18n();
 
-        <div className="mt-10 space-y-10 leading-relaxed text-ink-secondary">
-          <section>
-            <h2 className="font-serif text-2xl text-charcoal">
-              What Cantarium is
-            </h2>
-            <p className="mt-3">
-              Cantarium is a web archive of Gregorian chant. It brings together
-              chant texts, liturgical metadata, and modal information in a
-              single, readable interface, with the notation kept close to the
-              words it belongs to.
-            </p>
-          </section>
+	return (
+		<PageContainer className="py-12 lg:py-16">
+			<div className="max-w-3xl">
+				<SectionHeading
+					level="h1"
+					eyebrow={t("about.eyebrow")}
+					title={t("about.title")}
+					description={t("about.description")}
+				/>
 
-          <section>
-            <h2 className="font-serif text-2xl text-charcoal">Purpose</h2>
-            <p className="mt-3">
-              The archive exists to make the Latin chant repertoire easier to
-              browse and study, while preserving the editorial and musical
-              context in which these chants are traditionally sung. It is
-              intended for singers, students, and anyone who wishes to read the
-              repertoire with attention to its text and its mode.
-            </p>
-          </section>
+				<div className="mt-10 space-y-10 leading-relaxed text-ink-secondary">
+					<section>
+						<h2 className="font-serif text-2xl text-charcoal">
+							{t("about.originTitle")}
+						</h2>
+						<p className="mt-3">{t("about.originBody1")}</p>
+						<p className="mt-3">{t("about.originBody2")}</p>
+					</section>
 
-          <section>
-            <h2 className="font-serif text-2xl text-charcoal">
-              Scope of the repertoire
-            </h2>
-            <p className="mt-3">
-              The collection is organized around the chants of the Mass, the
-              hours of the Divine Office, and additional devotional repertoire.
-              Each entry records its liturgical category, office part, mode, and
-              source reference where available.
-            </p>
-          </section>
+					<section>
+						<h2 className="font-serif text-2xl text-charcoal">
+							{t("about.beliefTitle")}
+						</h2>
+						<p className="mt-3">{t("about.beliefBody1")}</p>
+						<p className="mt-3">{t("about.beliefBody2")}</p>
+					</section>
 
-          <section>
-            <h2 className="font-serif text-2xl text-charcoal">Approach</h2>
-            <p className="mt-3">
-              Cantarium is being built around a shared internal representation
-              of each chant, so that the same source material can be presented
-              in more than one notation. Traditional Gregorian square notation
-              and Indonesian numbered notation are planned as parallel views of
-              the same repertoire.
-            </p>
-            <p className="mt-3">
-              Cantarium is currently populated from the GregoBase dataset, a
-              public collection of Gregorian chant transcriptions in GABC
-              notation. Chant records are presented as exported, without
-              editorial alteration.
-            </p>
-          </section>
-        </div>
-      </div>
-    </PageContainer>
-  )
+					<section>
+						<h2 className="font-serif text-2xl text-charcoal">
+							{t("about.whatTitle")}
+						</h2>
+						<p className="mt-3">{t("about.whatBody1")}</p>
+						<p className="mt-3">{t("about.whatBody2")}</p>
+					</section>
+
+					<section>
+						<h2 className="font-serif text-2xl text-charcoal">
+							{t("about.approachTitle")}
+						</h2>
+						<p className="mt-3">{t("about.approachBody1")}</p>
+						<p className="mt-3">{t("about.approachBody2")}</p>
+					</section>
+
+					<section>
+						<h2 className="font-serif text-2xl text-charcoal">
+							{t("about.acknowledgementsTitle")}
+						</h2>
+						<p className="mt-3">{t("about.acknowledgementsBody")}</p>
+
+						<ul className="mt-5 space-y-4">
+							{acknowledgements.map((item) => (
+								<li key={item.name}>
+									<p>
+										<a
+											href={item.url}
+											target="_blank"
+											rel="noreferrer"
+											className="font-medium text-charcoal underline decoration-charcoal/30 underline-offset-4 transition-colors hover:decoration-charcoal"
+										>
+											{item.name}
+										</a>
+										<span className="ml-2">{t(item.description)}</span>
+									</p>
+								</li>
+							))}
+						</ul>
+
+						<p className="mt-5 text-sm">{t("about.acknowledgementsNote")}</p>
+					</section>
+				</div>
+			</div>
+		</PageContainer>
+	);
 }

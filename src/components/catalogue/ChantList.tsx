@@ -1,9 +1,12 @@
 import { Link } from 'react-router'
+import { useI18n } from '../../i18n/useI18n'
 import { chantTitle, officePartLabel } from '../../services/chantService'
 import type { Chant } from '../../types/gregobase'
 import ModeBadge from '../ui/ModeBadge'
 
 export default function ChantList({ chants }: { chants: Chant[] }) {
+  const { t } = useI18n()
+
   return (
     <ul className="divide-y divide-line border-y border-line">
       {chants.map((chant) => {
@@ -19,10 +22,11 @@ export default function ChantList({ chants }: { chants: Chant[] }) {
             >
               <span>
                 <span className="block font-serif text-lg leading-snug line-clamp-2 transition-colors group-hover:text-burgundy">
-                  {chantTitle(chant)}
+                  {chantTitle(chant, t('common.chantNumber', { id: chant.id }))}
                 </span>
                 <span className="mt-0.5 block text-xs text-ink-muted">
-                  #{chant.id} · {officePartLabel(chant.office_part)}
+                  #{chant.id} ·{' '}
+                  {officePartLabel(chant.office_part, t('common.unclassified'))}
                   {chant.version ? ` · ${chant.version}` : ''}
                   {tagName ? ` · ${tagName}` : ''}
                 </span>

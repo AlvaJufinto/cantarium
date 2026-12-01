@@ -1,36 +1,47 @@
 import type { ReactNode } from 'react'
+import { useI18n } from '../../i18n/useI18n'
 import { formatMode } from '../../lib/notation/mode'
 import { officePartLabel } from '../../services/chantService'
 import type { Chant } from '../../types/gregobase'
 
 export default function ChantMetadata({ chant }: { chant: Chant }) {
+  const { t } = useI18n()
   const rows: { label: string; value: ReactNode }[] = [
-    { label: 'Chant ID', value: `#${chant.id}` },
+    { label: t('chant.metadataLabels.chantId'), value: `#${chant.id}` },
   ]
 
   if (chant.cantusid) {
-    rows.push({ label: 'Cantus Index', value: chant.cantusid })
+    rows.push({
+      label: t('chant.metadataLabels.cantusIndex'),
+      value: chant.cantusid,
+    })
   }
 
   rows.push({
-    label: 'Office part',
+    label: t('chant.metadataLabels.officePart'),
     value: chant.office_part
       ? `${officePartLabel(chant.office_part)} (${chant.office_part})`
-      : 'Unclassified',
+      : t('common.unclassified'),
   })
   rows.push({
-    label: 'Mode',
-    value: chant.mode ? formatMode(chant.mode) : 'Unspecified',
+    label: t('chant.metadataLabels.mode'),
+    value: chant.mode ? formatMode(chant.mode) : t('common.unspecified'),
   })
 
   if (chant.mode_var) {
-    rows.push({ label: 'Mode variation', value: chant.mode_var })
+    rows.push({
+      label: t('chant.metadataLabels.modeVariation'),
+      value: chant.mode_var,
+    })
   }
   if (chant.version) {
-    rows.push({ label: 'Version', value: chant.version })
+    rows.push({ label: t('chant.metadataLabels.version'), value: chant.version })
   }
   if (chant.transcriber) {
-    rows.push({ label: 'Transcriber', value: chant.transcriber })
+    rows.push({
+      label: t('chant.metadataLabels.transcriber'),
+      value: chant.transcriber,
+    })
   }
 
   return (

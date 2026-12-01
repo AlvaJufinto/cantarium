@@ -1,14 +1,27 @@
-export type Accidental = 'flat' | 'natural' | 'sharp'
+export type Accidental =
+  | 'double-flat'
+  | 'flat'
+  | 'natural'
+  | 'sharp'
+  | 'double-sharp'
 
 export interface NumberedNote {
-  /** Modal scale degree, 1 = finalis. */
+  /** Diatonic degree relative to the normalized finalis: C = 1. */
   degree: number
-  /** Register relative to the reference octave: positive is above, negative below. */
+  /** Register relative to the normalized C reference: positive is above, negative below. */
   octave: number
+  /**
+   * Accidental needed to write the normalized pitch against the C-major
+   * reference (C D E F G A B). Undefined means the note is natural.
+   */
   accidental?: Accidental
-  /** Absolute diatonic pitch position: letter + 7 * octave. */
+  /** Accidental encoded in the source GABC, kept for traceability. */
+  sourceAccidental?: Accidental
+  /** Original absolute diatonic pitch position: letter + 7 * octave. */
   pitchPosition: number
-  /** Original semitone class after accidentals, kept for traceability. */
+  /** Diatonic pitch position after transposition: pitchPosition - finalis letter. */
+  normalizedPitchPosition: number
+  /** Original semitone class 0-11, including the source accidental. */
   pitchStep: number
   sourceGabc: string
 }
@@ -29,17 +42,46 @@ export interface NumberedSyllable {
 
 export type Boundary = 'none' | 'short' | 'major'
 
+/** Original clef metadata, kept separate from the resolved pitches. */
+export interface ClefInfo {
+  type: 'C' | 'F' | 'other'
+  /** GABC staff line 1-5. */
+  position: number
+  /** Exsurge staff position; the clef names the pitch on this line. */
+  staffPosition: number
+  octave: number
+  /** True when the clef carries a default flat (cb3/cb4). */
+  flat: boolean
+  sourceGabc: string
+}
+
 export interface NumberedScoreLine {
   syllables: NumberedSyllable[]
   boundary: Boundary
   annotations: string[]
 }
 
+/**
+ * `normalized` is the only state with a C finalis. `unresolved` means no
+ * reliable mode/finalis was available; `conflict` means the mode and an
+ * explicit finalis disagree. Both non-normalized states display untransposed
+ * numbers against absolute C and never claim a normalized finalis.
+ */
+export type NormalizationStatus = 'normalized' | 'unresolved' | 'conflict'
+
 export interface NumberedScore {
+  status: NormalizationStatus
+  /** Why the score is unresolved or conflicted. */
+  message?: string
   mode: number | null
-  finalis: string
-  finalisSource: 'mode' | 'inferred'
+  originalFinalis: string | null
+  finalisSource: 'mode' | 'explicit' | 'unknown'
+  normalizedFinalis: 'C' | null
+  transpositionSemitones: number | null
+  /** Anchor for degree and octave: the normalized C reference position. */
   referencePitchPosition: number
+  /** Clefs in source order, including the initial clef and any changes. */
+  clefs: ClefInfo[]
   noteCount: number
   lines: NumberedScoreLine[]
 }

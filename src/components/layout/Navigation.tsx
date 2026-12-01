@@ -1,6 +1,7 @@
 import { Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink } from 'react-router'
+import { useI18n } from '../../i18n/useI18n'
 import { NAV_ITEMS } from '../../lib/navigation'
 import PageContainer from '../ui/PageContainer'
 
@@ -17,21 +18,22 @@ const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
   }`
 
 export default function Navigation() {
+  const { t } = useI18n()
   const [open, setOpen] = useState(false)
 
   return (
-    <nav aria-label="Primary" className="bg-burgundy">
+    <nav aria-label={t('nav.primary')} className="bg-burgundy">
       <PageContainer>
         <div className="flex items-center justify-between md:hidden">
           <span className="py-3 text-xs uppercase tracking-widest text-ivory/70">
-            Menu
+            {t('nav.menu')}
           </span>
           <button
             type="button"
             onClick={() => setOpen(!open)}
             aria-expanded={open}
             aria-controls="mobile-navigation"
-            aria-label={open ? 'Close menu' : 'Open menu'}
+            aria-label={open ? t('nav.closeMenu') : t('nav.openMenu')}
             className="-mr-2 p-2 text-ivory hover:text-white"
           >
             {open ? (
@@ -45,7 +47,7 @@ export default function Navigation() {
           {NAV_ITEMS.map((item) => (
             <li key={item.to}>
               <NavLink to={item.to} end={item.end} className={desktopLinkClass}>
-                {item.label}
+                {t(item.labelKey)}
               </NavLink>
             </li>
           ))}
@@ -59,7 +61,7 @@ export default function Navigation() {
             {NAV_ITEMS.map((item) => (
               <li key={item.to}>
                 <NavLink to={item.to} end={item.end} className={mobileLinkClass}>
-                  {item.label}
+                  {t(item.labelKey)}
                 </NavLink>
               </li>
             ))}

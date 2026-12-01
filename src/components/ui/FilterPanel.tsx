@@ -1,23 +1,29 @@
-import type {
-  ChantFilters,
-  ChantFilterKey,
-  FilterOptions,
+import { useI18n } from '../../i18n/useI18n'
+import type { TranslationKey } from '../../i18n'
+import {
+  OTHER_MODE,
+  UNCLASSIFIED,
+  UNSPECIFIED_VERSION,
+  type ChantFilters,
+  type ChantFilterKey,
+  type FilterOption,
+  type FilterOptions,
 } from '../../services/chantService'
 
-const FILTER_LABELS: Record<ChantFilterKey, string> = {
-  officePart: 'Chant type',
-  mode: 'Mode',
-  version: 'Version',
-  tag: 'Tag',
-  source: 'Source',
+const FILTER_LABELS: Record<ChantFilterKey, TranslationKey> = {
+  officePart: 'browser.filters.officePart',
+  mode: 'browser.filters.mode',
+  version: 'browser.filters.version',
+  tag: 'browser.filters.tag',
+  source: 'browser.filters.source',
 }
 
-const ALL_LABELS: Record<ChantFilterKey, string> = {
-  officePart: 'All chant types',
-  mode: 'All modes',
-  version: 'All versions',
-  tag: 'All tags',
-  source: 'All sources',
+const ALL_LABELS: Record<ChantFilterKey, TranslationKey> = {
+  officePart: 'browser.filters.allOfficeParts',
+  mode: 'browser.filters.allModes',
+  version: 'browser.filters.allVersions',
+  tag: 'browser.filters.allTags',
+  source: 'browser.filters.allSources',
 }
 
 const FILTER_ORDER: ChantFilterKey[] = [
@@ -41,10 +47,29 @@ export default function FilterPanel({
   onChange,
   onClear,
 }: FilterPanelProps) {
+  const { t } = useI18n()
   const active = FILTER_ORDER.filter((key) => filters[key])
 
-  const labelFor = (key: ChantFilterKey, value: string) =>
-    options[key].find((option) => option.value === value)?.label ?? value
+  const optionLabel = (key: ChantFilterKey, option: FilterOption) => {
+    if (key === 'officePart' && option.value === UNCLASSIFIED) {
+      return t('common.unclassified')
+    }
+    if (key === 'mode' && option.value === OTHER_MODE) {
+      return t('common.unspecifiedOther')
+    }
+    if (key === 'version' && option.value === UNSPECIFIED_VERSION) {
+      return t('common.unspecified')
+    }
+    if (key === 'tag' && option.label === `Tag #${option.value}`) {
+      return t('common.tagNumber', { id: option.value })
+    }
+    return option.label
+  }
+
+  const labelFor = (key: ChantFilterKey, value: string) => {
+    const option = options[key].find((item) => item.value === value)
+    return option ? optionLabel(key, option) : value
+  }
 
   return (
     <div className="space-y-3">
@@ -55,17 +80,17 @@ export default function FilterPanel({
           return (
             <label key={key} className="block">
               <span className="text-xs uppercase tracking-widest text-ink-muted">
-                {FILTER_LABELS[key]}
+                {t(FILTER_LABELS[key])}
               </span>
               <select
                 value={filters[key]}
                 onChange={(event) => onChange(key, event.target.value)}
                 className="mt-1 w-full border border-line bg-white px-2 py-2 text-sm text-charcoal focus:border-gold focus:outline-none"
               >
-                <option value="">{ALL_LABELS[key]}</option>
+                <option value="">{t(ALL_LABELS[key])}</option>
                 {options[key].map((option) => (
                   <option key={option.value} value={option.value}>
-                    {option.label} ({option.count.toLocaleString()})
+                    {optionLabel(key, option)} ({option.count.toLocaleString()})
                   </option>
                 ))}
               </select>
@@ -83,7 +108,7 @@ export default function FilterPanel({
               onClick={() => onChange(key, '')}
               className="inline-flex items-center gap-1.5 border border-line bg-white px-2 py-1 text-xs text-ink-secondary transition-colors hover:border-burgundy hover:text-burgundy"
             >
-              {FILTER_LABELS[key]}: {labelFor(key, filters[key])}
+              {t(FILTER_LABELS[key])}: {labelFor(key, filters[key])}
               <span aria-hidden>×</span>
             </button>
           ))}
@@ -92,7 +117,7 @@ export default function FilterPanel({
             onClick={onClear}
             className="text-xs text-burgundy hover:underline"
           >
-            Clear all filters
+            {t('browser.filters.clearAll')}
           </button>
         </div>
       )}

@@ -1,4 +1,25 @@
+import type { Accidental } from '../types/notation.ts'
+
 export const PITCH_NAMES = ['C', 'D', 'E', 'F', 'G', 'A', 'B'] as const
+
+/** Natural semitones above C for each letter in PITCH_NAMES. */
+export const NATURAL_SEMITONE = [0, 2, 4, 5, 7, 9, 11] as const
+
+const ALTERATION: Record<Accidental, number> = {
+  'double-flat': -2,
+  flat: -1,
+  natural: 0,
+  sharp: 1,
+  'double-sharp': 2,
+}
+
+const ALTERATION_NAME: Record<number, Accidental> = {
+  [-2]: 'double-flat',
+  [-1]: 'flat',
+  0: 'natural',
+  1: 'sharp',
+  2: 'double-sharp',
+}
 
 const MODE_FINALIS: Record<number, number> = {
   1: 1,
@@ -22,8 +43,55 @@ export function finalisLetterForMode(mode: number): number {
   return MODE_FINALIS[mode] ?? 0
 }
 
+/** Parse an explicit finalis letter (A-G), or null when absent/invalid. */
+export function parseFinalisLetter(
+  value: string | null | undefined,
+): number | null {
+  if (!value) return null
+  const index = PITCH_NAMES.indexOf(
+    value.trim().toUpperCase() as (typeof PITCH_NAMES)[number],
+  )
+  return index >= 0 ? index : null
+}
+
+export function transpositionSemitonesForFinalis(finalisLetter: number) {
+  return -NATURAL_SEMITONE[finalisLetter]
+}
+
 export function letterOfPitchPosition(pitchPosition: number): number {
   return ((pitchPosition % 7) + 7) % 7
+}
+
+export function octaveOfPitchPosition(pitchPosition: number): number {
+  return Math.floor(pitchPosition / 7)
+}
+
+/**
+ * Absolute semitones for a diatonic position plus an alteration. `Cb` and `B#`
+ * cross the octave boundary, so this must be used instead of a semitone class.
+ */
+export function absoluteSemitone(pitchPosition: number, alteration = 0) {
+  return (
+    NATURAL_SEMITONE[letterOfPitchPosition(pitchPosition)] +
+    12 * octaveOfPitchPosition(pitchPosition) +
+    alteration
+  )
+}
+
+export function alterationOf(accidental: Accidental | undefined): number {
+  return accidental ? ALTERATION[accidental] : 0
+}
+
+/** Display accidental for an alteration; natural is represented by no symbol. */
+export function accidentalFromAlteration(
+  alteration: number,
+): Accidental | undefined {
+  if (alteration === 0) return undefined
+  const accidental = ALTERATION_NAME[alteration]
+  if (!accidental) {
+    throw new Error(`Unsupported accidental alteration: ${alteration}`)
+  }
+  return accidental
 }
 
 export function pitchPositionToDegree(

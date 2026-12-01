@@ -1,34 +1,61 @@
+import type { Translate } from '../../../i18n/useI18n'
+import type { TranslationKey } from '../../../i18n'
+import { useI18n } from '../../../i18n/useI18n'
 import type { NumberedNote, NumberedScoreLine } from '../types/notation.ts'
 
 const ACCIDENTAL_SYMBOL: Record<NonNullable<NumberedNote['accidental']>, string> = {
+  'double-flat': '♭♭',
   flat: '♭',
   natural: '♮',
   sharp: '♯',
+  'double-sharp': '♯♯',
 }
 
-function octaveLabel(octave: number) {
+const ACCIDENTAL_KEY: Record<
+  NonNullable<NumberedNote['accidental']>,
+  TranslationKey
+> = {
+  'double-flat': 'notation.accidental.doubleFlat',
+  flat: 'notation.accidental.flat',
+  natural: 'notation.accidental.natural',
+  sharp: 'notation.accidental.sharp',
+  'double-sharp': 'notation.accidental.doubleSharp',
+}
+
+function octaveLabel(octave: number, t: Translate) {
   if (octave === 0) return ''
-  const direction = octave > 0 ? 'above' : 'below'
+  const direction =
+    octave > 0 ? t('notation.octaveAbove') : t('notation.octaveBelow')
   const amount = Math.abs(octave)
-  return `${amount === 1 ? 'one octave' : `${amount} octaves`} ${direction}`
+  return `${
+    amount === 1
+      ? t('notation.oneOctave')
+      : t('notation.nOctaves', { count: amount })
+  } ${direction}`
 }
 
-function noteLabel(note: NumberedNote) {
-  const accidental = note.accidental ? `${note.accidental} ` : ''
-  const octave = octaveLabel(note.octave)
-  return `${accidental}degree ${note.degree}${octave ? `, ${octave}` : ''}`
+function noteLabel(note: NumberedNote, t: Translate) {
+  const accidental = note.accidental
+    ? `${t(ACCIDENTAL_KEY[note.accidental])} `
+    : ''
+  const octave = octaveLabel(note.octave, t)
+  return `${accidental}${t('notation.degree', {
+    degree: note.degree,
+  })}${octave ? `, ${octave}` : ''}`
 }
 
 function NoteGlyph({ note }: { note: NumberedNote }) {
+  const { t } = useI18n()
   const above = note.octave > 0 ? '·'.repeat(note.octave) : ''
   const below = note.octave < 0 ? '·'.repeat(-note.octave) : ''
   const accidental = note.accidental ? ACCIDENTAL_SYMBOL[note.accidental] : ''
+  const label = noteLabel(note, t)
 
   return (
     <span
       role="img"
-      aria-label={noteLabel(note)}
-      title={noteLabel(note)}
+      aria-label={label}
+      title={label}
       className="inline-flex flex-col items-center"
     >
       <span
@@ -57,11 +84,16 @@ function NoteGlyph({ note }: { note: NumberedNote }) {
 }
 
 function BoundaryGlyph({ boundary }: { boundary: 'short' | 'major' }) {
+  const { t } = useI18n()
   const mark = boundary === 'short' ? "'" : '||'
   return (
     <span
       role="img"
-      aria-label={boundary === 'short' ? 'short pause' : 'major boundary'}
+      aria-label={
+        boundary === 'short'
+          ? t('notation.shortPause')
+          : t('notation.majorBoundary')
+      }
       className="inline-flex flex-col items-center pl-0.5"
     >
       <span aria-hidden="true" className="h-2.5" />
@@ -113,13 +145,13 @@ export default function NumberedScoreLine({
               )}
             </div>
             {syllable.text && (
-              <div className="mt-1.5 text-center font-serif text-[0.95rem] leading-tight text-charcoal">
+              <div className="mt-1.5 text-left font-serif text-[0.95rem] leading-tight text-charcoal">
                 {syllable.text}
                 {syllable.hyphen && <span aria-hidden="true">-</span>}
               </div>
             )}
             {syllable.annotations.length > 0 && (
-              <div className="mt-0.5 text-center font-serif text-xs italic leading-snug text-ink-secondary">
+              <div className="mt-0.5 text-left font-serif text-xs italic leading-snug text-ink-secondary">
                 {syllable.annotations.join(' ')}
               </div>
             )}

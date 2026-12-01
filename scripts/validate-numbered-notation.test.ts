@@ -6,21 +6,33 @@ import {
   normalizeRubric,
 } from '../src/features/chant-notation/converters/gabc-to-number.ts'
 import {
+  absoluteSemitone,
+  alterationOf,
   finalisLetterForMode,
   letterOfPitchPosition,
+  parseFinalisLetter,
   parseMode,
   PITCH_NAMES,
   pitchPositionToDegree,
 } from '../src/features/chant-notation/converters/modal-scale.ts'
 import { parseGabc } from '../src/features/chant-notation/parsers/gabc-parser.ts'
+import {
+  analyzeLiturgicalText,
+  resolveTermination,
+} from '../src/features/chant-notation/liturgical/structure.ts'
 import { paginate } from '../src/features/chant-notation/document/paginate.ts'
-import type { NumberedNote } from '../src/features/chant-notation/types/notation.ts'
+import type {
+  NumberedNote,
+  NumberedScore,
+} from '../src/features/chant-notation/types/notation.ts'
 
 interface ChantRecord {
   id: number
   incipit: string
   mode: string | null
   gabc: string
+  gabc_verses?: string | null
+  tex_verses?: string | null
 }
 
 const dataset = JSON.parse(
@@ -35,7 +47,7 @@ function chant(id: number) {
   return found
 }
 
-function flattenNotes(score: ReturnType<typeof convertGabcToNumberedScore>) {
+function flattenNotes(score: NumberedScore) {
   return score.lines.flatMap((line) =>
     line.syllables.flatMap((syllable) =>
       syllable.neumes.flatMap((neume) => neume.notes),
@@ -49,19 +61,74 @@ function rawNotes(gabc: string) {
   )
 }
 
-function assertReconstructs(
-  notes: NumberedNote[],
-  referencePitchPosition: number,
-) {
+function finalisLetterOf(score: NumberedScore) {
+  if (!score.originalFinalis) return 0
+  const letter = PITCH_NAMES.indexOf(
+    score.originalFinalis as (typeof PITCH_NAMES)[number],
+  )
+  assert.ok(letter >= 0, 'original finalis must be a note letter')
+  return letter
+}
+
+function assertReconstructs(notes: NumberedNote[], score: NumberedScore) {
+  const finalisLetter = finalisLetterOf(score)
   for (const note of notes) {
     const reconstructed =
-      referencePitchPosition + (note.degree - 1) + note.octave * 7
+      score.referencePitchPosition + (note.degree - 1) + note.octave * 7
     assert.equal(
       reconstructed,
+      note.normalizedPitchPosition,
+      `degree ${note.degree} octave ${note.octave} must reconstruct normalized pitch ${note.normalizedPitchPosition}`,
+    )
+    assert.equal(
+      reconstructed + finalisLetter,
       note.pitchPosition,
-      `degree ${note.degree} octave ${note.octave} must reconstruct pitch position ${note.pitchPosition}`,
+      `normalized pitch ${note.normalizedPitchPosition} must round-trip to source pitch ${note.pitchPosition}`,
     )
     assert.ok(note.degree >= 1 && note.degree <= 7)
+  }
+}
+
+function sourceSemitone(note: NumberedNote) {
+  return absoluteSemitone(
+    note.pitchPosition,
+    alterationOf(note.sourceAccidental),
+  )
+}
+
+function normalizedSemitone(note: NumberedNote) {
+  return absoluteSemitone(
+    note.normalizedPitchPosition,
+    alterationOf(note.accidental),
+  )
+}
+
+function assertIntervalsPreserved(notes: NumberedNote[], score: NumberedScore) {
+  assert.equal(score.status, 'normalized')
+  const transposition = score.transpositionSemitones
+  assert.ok(transposition !== null)
+
+  for (const note of notes) {
+    assert.equal(
+      normalizedSemitone(note),
+      sourceSemitone(note) + transposition,
+      'each normalized pitch must be the source pitch plus the transposition',
+    )
+  }
+
+  for (let index = 1; index < notes.length; index += 1) {
+    const previous = notes[index - 1]
+    const note = notes[index]
+    assert.equal(
+      normalizedSemitone(note) - normalizedSemitone(previous),
+      sourceSemitone(note) - sourceSemitone(previous),
+      'chromatic intervals must survive transposition',
+    )
+    assert.equal(
+      note.normalizedPitchPosition - previous.normalizedPitchPosition,
+      note.pitchPosition - previous.pitchPosition,
+      'diatonic intervals must survive transposition',
+    )
   }
 }
 
@@ -82,6 +149,10 @@ test('modal finalis mapping covers all eight modes', () => {
   for (const invalid of [null, undefined, '', '0', '9', 'p', 'd', 'e']) {
     assert.equal(parseMode(invalid), null)
   }
+  assert.equal(parseFinalisLetter('d'), 1)
+  assert.equal(parseFinalisLetter(' G '), 4)
+  assert.equal(parseFinalisLetter('H'), null)
+  assert.equal(parseFinalisLetter(''), null)
 })
 
 test('degrees and octaves map from pitch position', () => {
@@ -92,14 +163,122 @@ test('degrees and octaves map from pitch position', () => {
   assert.deepEqual(pitchPositionToDegree(-3, 4), { degree: 1, octave: -1 })
 })
 
+test('all eight modes normalize to C and keep their mode number', () => {
+  const finales = ['D', 'D', 'E', 'E', 'F', 'F', 'G', 'G']
+  const transpositions = [-2, -2, -4, -4, -5, -5, -7, -7]
+
+  for (let mode = 1; mode <= 8; mode += 1) {
+    const score = convertGabcToNumberedScore('(c4) Do(g) re(h)', String(mode))
+    assert.equal(score.status, 'normalized')
+    assert.equal(score.mode, mode)
+    assert.equal(score.originalFinalis, finales[mode - 1])
+    assert.equal(score.finalisSource, 'mode')
+    assert.equal(score.normalizedFinalis, 'C')
+    assert.equal(score.transpositionSemitones, transpositions[mode - 1])
+    assertIntervalsPreserved(flattenNotes(score), score)
+  }
+})
+
+test('modal scales normalize to the expected degrees and accidentals', () => {
+  const examples: Array<{
+    mode: string
+    gabc: string
+    accidentals: Array<string | undefined>
+  }> = [
+    {
+      mode: '1',
+      gabc: '(c4) Do(d) re(e) mi(f) fa(g) sol(h) la(i) si(j) do(k)',
+      accidentals: [
+        undefined,
+        undefined,
+        'flat',
+        undefined,
+        undefined,
+        undefined,
+        'flat',
+        undefined,
+      ],
+    },
+    {
+      mode: '3',
+      gabc: '(c4) Do(e) re(f) mi(g) fa(h) sol(i) la(j) si(k) do(l)',
+      accidentals: [
+        undefined,
+        'flat',
+        'flat',
+        undefined,
+        undefined,
+        'flat',
+        'flat',
+        undefined,
+      ],
+    },
+    {
+      mode: '5',
+      gabc: '(c4) Do(f) re(g) mi(h) fa(i) sol(j) la(k) si(l) do(m)',
+      accidentals: [
+        undefined,
+        undefined,
+        undefined,
+        'sharp',
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+      ],
+    },
+    {
+      mode: '7',
+      gabc: '(c4) Do(g) re(h) mi(i) fa(j) sol(k) la(l) si(m) do(n)',
+      accidentals: [
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        'flat',
+        undefined,
+      ],
+    },
+  ]
+
+  for (const example of examples) {
+    const score = convertGabcToNumberedScore(example.gabc, example.mode)
+    assert.equal(score.status, 'normalized')
+    const notes = flattenNotes(score)
+    assert.deepEqual(
+      notes.map((note) => note.degree),
+      [1, 2, 3, 4, 5, 6, 7, 1],
+    )
+    assert.deepEqual(
+      notes.map((note) => note.octave),
+      [0, 0, 0, 0, 0, 0, 0, 1],
+    )
+    assert.deepEqual(
+      notes.map((note) => note.accidental),
+      example.accidentals,
+    )
+    assert.deepEqual(
+      notes.map((note) => note.sourceAccidental),
+      [undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined],
+    )
+    assertReconstructs(notes, score)
+    assertIntervalsPreserved(notes, score)
+  }
+})
+
 test('a diatonic scale converts to the expected modal numbers', () => {
   const score = convertGabcToNumberedScore(
     '(c4) Do(g) re(h) mi(i) fa(j) sol(k) la(l) si(m) do(n)',
     '8',
   )
+  assert.equal(score.status, 'normalized')
   assert.equal(score.mode, 8)
-  assert.equal(score.finalis, 'G')
+  assert.equal(score.originalFinalis, 'G')
   assert.equal(score.finalisSource, 'mode')
+  assert.equal(score.normalizedFinalis, 'C')
+  assert.equal(score.transpositionSemitones, -7)
   assert.equal(score.noteCount, 8)
 
   const notes = flattenNotes(score)
@@ -115,7 +294,13 @@ test('a diatonic scale converts to the expected modal numbers', () => {
     notes.map((note) => note.pitchPosition),
     [11, 12, 13, 14, 15, 16, 17, 18],
   )
-  assertReconstructs(notes, score.referencePitchPosition)
+  assert.deepEqual(
+    notes.map((note) => note.normalizedPitchPosition),
+    [7, 8, 9, 10, 11, 12, 13, 14],
+  )
+  assert.equal(notes[6].accidental, 'flat')
+  assertReconstructs(notes, score)
+  assertIntervalsPreserved(notes, score)
 })
 
 test('a non-c4 clef converts by sounding pitch', () => {
@@ -123,26 +308,226 @@ test('a non-c4 clef converts by sounding pitch', () => {
   const record = chant(18)
   const score = convertGabcToNumberedScore(record.gabc, record.mode)
   const notes = flattenNotes(score)
+  assert.equal(score.status, 'normalized')
   assert.equal(score.mode, 2)
+  assert.equal(score.originalFinalis, 'D')
   assert.equal(notes[0].pitchStep, 2)
   assert.equal(letterOfPitchPosition(notes[0].pitchPosition), 1)
   assert.equal(notes[0].degree, 1)
   assert.equal(notes[0].octave, 0)
-  assertReconstructs(notes, score.referencePitchPosition)
+  assertReconstructs(notes, score)
 })
 
-test('flats, naturals, and sharps are preserved', () => {
+test('flats, naturals, and sharps keep source and normalized accidentals apart', () => {
   const score = convertGabcToNumberedScore('(c4) Do(ixiiyii#i)', '8')
   const notes = flattenNotes(score)
+  assert.equal(score.status, 'normalized')
   assert.equal(notes.length, 3)
   assert.deepEqual(
-    notes.map((note) => note.accidental),
+    notes.map((note) => note.sourceAccidental),
     ['flat', 'natural', 'sharp'],
   )
-  assert.equal(notes[0].degree, 3)
-  assert.equal(notes[1].degree, 3)
-  assert.equal(notes[2].degree, 3)
-  assertReconstructs(notes, score.referencePitchPosition)
+  assert.deepEqual(
+    notes.map((note) => note.accidental),
+    ['flat', undefined, 'sharp'],
+  )
+  assert.deepEqual(
+    notes.map((note) => note.degree),
+    [3, 3, 3],
+  )
+  assertReconstructs(notes, score)
+  assertIntervalsPreserved(notes, score)
+})
+
+test('accidental persistence, natural cancellation, and resets match the source', () => {
+  const persistent = convertGabcToNumberedScore(
+    '(c4) Do(ix/i/i) re(iyi)',
+    '8',
+  )
+  const persistentNotes = flattenNotes(persistent)
+  assert.deepEqual(
+    persistentNotes.map((note) => note.sourceAccidental),
+    ['flat', 'flat', 'natural'],
+  )
+  assert.deepEqual(
+    persistentNotes.map((note) => note.accidental),
+    ['flat', 'flat', undefined],
+  )
+  assert.deepEqual(
+    persistentNotes.map((note) => note.degree),
+    [3, 3, 3],
+  )
+
+  const resetByWord = convertGabcToNumberedScore('(c4) Do(ix/i) re(i)', '8')
+  assert.deepEqual(
+    flattenNotes(resetByWord).map((note) => note.sourceAccidental),
+    ['flat', undefined],
+  )
+
+  const resetByDivider = convertGabcToNumberedScore(
+    '(c4) Do(ix) (,) (i)',
+    '8',
+  )
+  assert.deepEqual(
+    flattenNotes(resetByDivider).map((note) => note.sourceAccidental),
+    [undefined],
+  )
+})
+
+test('B durum and B molle are preserved without musica ficta', () => {
+  const natural = convertGabcToNumberedScore('(c4) Do(d) la(i)', '1')
+  const flat = convertGabcToNumberedScore('(c4) Do(d) la(ixi)', '1')
+  const naturalNotes = flattenNotes(natural)
+  const flatNotes = flattenNotes(flat)
+
+  assert.equal(naturalNotes[1].degree, 6)
+  assert.equal(flatNotes[1].degree, 6)
+  assert.equal(naturalNotes[1].sourceAccidental, undefined)
+  assert.equal(naturalNotes[1].accidental, undefined)
+  assert.equal(flatNotes[1].sourceAccidental, 'flat')
+  assert.equal(flatNotes[1].accidental, 'flat')
+  assert.equal(
+    normalizedSemitone(naturalNotes[1]) - normalizedSemitone(flatNotes[1]),
+    1,
+  )
+  assert.equal(
+    letterOfPitchPosition(naturalNotes[1].normalizedPitchPosition),
+    letterOfPitchPosition(flatNotes[1].normalizedPitchPosition),
+  )
+})
+
+test('tritones are transposed, not corrected by musica ficta', () => {
+  // F Lydian: F-B is a tritone; after normalization it is C-F#, still a tritone.
+  const score = convertGabcToNumberedScore('(c4) Do(f) si(i)', '5')
+  const notes = flattenNotes(score)
+  assert.equal(notes[0].degree, 1)
+  assert.equal(notes[1].degree, 4)
+  assert.equal(notes[1].sourceAccidental, undefined)
+  assert.equal(notes[1].accidental, 'sharp')
+  assert.equal(
+    normalizedSemitone(notes[1]) - normalizedSemitone(notes[0]),
+    6,
+  )
+  assert.equal(sourceSemitone(notes[1]) - sourceSemitone(notes[0]), 6)
+})
+
+test('C-flat and B-sharp keep their diatonic letter across the octave boundary', () => {
+  // D Dorian: Cb is a double-flat seventh, not a B; B# is a sharp sixth, not a C.
+  const cb = flattenNotes(convertGabcToNumberedScore('(c4) Do(jxj)', '1'))[0]
+  assert.equal(cb.sourceAccidental, 'flat')
+  assert.equal(cb.degree, 7)
+  assert.equal(cb.accidental, 'double-flat')
+
+  const bSharp = flattenNotes(
+    convertGabcToNumberedScore('(c4) Do(i#i)', '1'),
+  )[0]
+  assert.equal(bSharp.sourceAccidental, 'sharp')
+  assert.equal(bSharp.degree, 6)
+  assert.equal(bSharp.accidental, 'sharp')
+})
+
+test('double accidentals are represented instead of discarded', () => {
+  // F-flat is already a flat third in D Dorian, so it becomes a double flat.
+  const score = convertGabcToNumberedScore('(c4) Do(fxf)', '1')
+  assert.equal(score.status, 'normalized')
+  const note = flattenNotes(score)[0]
+  assert.equal(note.sourceAccidental, 'flat')
+  assert.equal(note.degree, 3)
+  assert.equal(note.accidental, 'double-flat')
+})
+
+test('register dots follow the normalized finalis across octave boundaries', () => {
+  const score = convertGabcToNumberedScore(
+    '(c4) la(a) si(b) do(c) re(d) mi(e) fa(f) sol(g) la(h) si(i) do(j) re(k) mi(l) fa(m) sol(n)',
+    '1',
+  )
+  assert.equal(score.status, 'normalized')
+  const notes = flattenNotes(score)
+  assert.deepEqual(
+    notes.map((note) => note.degree),
+    [5, 6, 7, 1, 2, 3, 4, 5, 6, 7, 1, 2, 3, 4],
+  )
+  assert.deepEqual(
+    notes.map((note) => note.octave),
+    [-1, -1, -1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1],
+  )
+  assertReconstructs(notes, score)
+})
+
+test('missing, invalid, explicit, and conflicting metadata are explicit', () => {
+  const missing = convertGabcToNumberedScore('(c4) Do(g) re(h)', null)
+  assert.equal(missing.status, 'unresolved')
+  assert.equal(missing.mode, null)
+  assert.equal(missing.originalFinalis, null)
+  assert.equal(missing.finalisSource, 'unknown')
+  assert.equal(missing.normalizedFinalis, null)
+  assert.equal(missing.transpositionSemitones, null)
+  assert.ok(missing.message?.includes('C = 1'))
+  const missingNotes = flattenNotes(missing)
+  assert.equal(missingNotes[0].degree, 5)
+  assert.equal(missingNotes[0].normalizedPitchPosition, missingNotes[0].pitchPosition)
+  assertReconstructs(missingNotes, missing)
+
+  for (const invalid of ['', '0', '9', 'p', 'd', 'e']) {
+    const score = convertGabcToNumberedScore('(c4) Do(g)', invalid)
+    assert.equal(score.status, 'unresolved', `mode "${invalid}" is unresolved`)
+    assert.equal(score.normalizedFinalis, null)
+  }
+
+  const explicit = convertGabcToNumberedScore('(c4) Do(g)', null, 'D')
+  assert.equal(explicit.status, 'normalized')
+  assert.equal(explicit.mode, null)
+  assert.equal(explicit.originalFinalis, 'D')
+  assert.equal(explicit.finalisSource, 'explicit')
+  assert.equal(explicit.normalizedFinalis, 'C')
+  assert.equal(explicit.transpositionSemitones, -2)
+
+  const confirmed = convertGabcToNumberedScore('(c4) Do(g)', '1', 'D')
+  assert.equal(confirmed.status, 'normalized')
+  assert.equal(confirmed.finalisSource, 'mode')
+
+  const conflict = convertGabcToNumberedScore('(c4) Do(g)', '1', 'E')
+  assert.equal(conflict.status, 'conflict')
+  assert.equal(conflict.normalizedFinalis, null)
+  assert.equal(conflict.transpositionSemitones, null)
+  assert.ok(conflict.message?.includes('D'))
+  assert.ok(conflict.message?.includes('E'))
+  assertReconstructs(flattenNotes(conflict), conflict)
+
+  const invalidExplicit = convertGabcToNumberedScore('(c4) Do(g)', null, 'H')
+  assert.equal(invalidExplicit.status, 'unresolved')
+  assert.ok(invalidExplicit.message?.includes('H'))
+
+  const invalidExplicitWithMode = convertGabcToNumberedScore(
+    '(c4) Do(g)',
+    '1',
+    'H',
+  )
+  assert.equal(invalidExplicitWithMode.status, 'conflict')
+})
+
+test('unresolved chants show absolute-C numbers without claiming a finalis', () => {
+  const record = chant(64)
+  const score = convertGabcToNumberedScore(record.gabc, record.mode)
+  assert.equal(score.status, 'unresolved')
+  assert.equal(score.mode, null)
+  assert.equal(score.normalizedFinalis, null)
+  assert.equal(score.finalisSource, 'unknown')
+  assert.equal(score.transpositionSemitones, null)
+  assert.ok(score.lines.length > 0)
+
+  const notes = flattenNotes(score)
+  for (const note of notes) {
+    assert.equal(note.normalizedPitchPosition, note.pitchPosition)
+    assert.equal(normalizedSemitone(note), sourceSemitone(note))
+    if (note.sourceAccidental !== 'natural') {
+      assert.equal(note.accidental, note.sourceAccidental)
+    }
+    if (note.degree === 1) {
+      assert.equal(letterOfPitchPosition(note.pitchPosition), 0)
+    }
+  }
+  assertReconstructs(notes, score)
 })
 
 test('real chants preserve every source pitch and accidental', () => {
@@ -157,12 +542,15 @@ test('real chants preserve every source pitch and accidental', () => {
 
     assert.equal(score.noteCount, parsed.length, `chant ${id} note count`)
     assert.equal(converted.length, parsed.length, `chant ${id} converted notes`)
-    assertReconstructs(converted, score.referencePitchPosition)
+    assertReconstructs(converted, score)
 
     for (let index = 0; index < parsed.length; index += 1) {
       assert.equal(converted[index].pitchPosition, parsed[index].pitchPosition)
       assert.equal(converted[index].pitchStep, parsed[index].pitchStep)
-      assert.equal(converted[index].accidental, parsed[index].accidental)
+      assert.equal(
+        converted[index].sourceAccidental,
+        parsed[index].accidental,
+      )
     }
 
     const syllableNotes = score.lines.reduce(
@@ -182,7 +570,13 @@ test('real chants preserve every source pitch and accidental', () => {
     assert.equal(syllableNotes, parsed.length, `chant ${id} syllable alignment`)
 
     const mode = parseMode(record.mode)
-    if (mode !== null) {
+    if (score.status === 'normalized') {
+      assert.ok(mode !== null)
+      assert.equal(
+        score.originalFinalis,
+        PITCH_NAMES[finalisLetterForMode(mode)],
+      )
+      assertIntervalsPreserved(converted, score)
       for (const note of converted) {
         if (note.degree === 1) {
           assert.equal(
@@ -192,14 +586,37 @@ test('real chants preserve every source pitch and accidental', () => {
           )
         }
       }
+    } else {
+      assert.equal(score.normalizedFinalis, null)
     }
   }
 })
 
+test('round-trip transposition restores original semitones and spelling', () => {
+  const record = chant(132)
+  const score = convertGabcToNumberedScore(record.gabc, record.mode)
+  assert.equal(score.status, 'normalized')
+  const transposition = score.transpositionSemitones
+  assert.ok(transposition !== null)
+  const finalisLetter = finalisLetterOf(score)
+
+  for (const note of flattenNotes(score)) {
+    assert.equal(normalizedSemitone(note) - transposition, sourceSemitone(note))
+    assert.equal(
+      note.normalizedPitchPosition + finalisLetter,
+      note.pitchPosition,
+    )
+  }
+})
+
 test('accidentals appear in real chants', () => {
-  const score = convertGabcToNumberedScore(chant(5).gabc, chant(5).mode)
-  const flat = flattenNotes(score).find((note) => note.accidental === 'flat')
-  assert.ok(flat, 'chant 5 contains a flat')
+  const record = chant(5)
+  const score = convertGabcToNumberedScore(record.gabc, record.mode)
+  const flat = flattenNotes(score).find(
+    (note) => note.sourceAccidental === 'flat',
+  )
+  assert.ok(flat, 'chant 5 contains a source flat')
+  assert.equal(flat.accidental, 'flat')
   assert.equal(flat.degree, 3)
 })
 
@@ -256,21 +673,37 @@ test('no GABC text is interpreted as markup', () => {
 test('a broad sample of the dataset converts without errors', () => {
   const step = Math.max(1, Math.floor(dataset.chants.length / 300))
   let checked = 0
+  let normalized = 0
+  let unresolved = 0
   for (let index = 0; index < dataset.chants.length; index += step) {
     const record = dataset.chants[index]
     if (!record.gabc?.trim()) continue
     const parsed = rawNotes(record.gabc)
     const score = convertGabcToNumberedScore(record.gabc, record.mode)
-    assertReconstructs(flattenNotes(score), score.referencePitchPosition)
+    assertReconstructs(flattenNotes(score), score)
     assert.equal(score.noteCount, parsed.length, `chant ${record.id} note count`)
     assert.equal(
       score.lines.length > 0,
       parsed.length > 0,
       `chant ${record.id} has lines when it has notes`,
     )
+    assert.equal(
+      score.normalizedFinalis === 'C',
+      score.status === 'normalized',
+      `chant ${record.id} finalis status`,
+    )
+    if (score.status === 'normalized') {
+      normalized += 1
+      assertIntervalsPreserved(flattenNotes(score), score)
+    } else {
+      unresolved += 1
+      assert.equal(score.transpositionSemitones, null)
+    }
     checked += 1
   }
   assert.ok(checked >= 250, `checked ${checked} chants`)
+  assert.ok(normalized > 0)
+  assert.ok(unresolved > 0)
 })
 
 test('pagination fills each page with whole lines only', () => {
@@ -299,3 +732,193 @@ test('pagination gives an oversized line its own page instead of splitting it', 
 test('pagination produces no pages for no lines', () => {
   assert.deepEqual(paginate([], 500, 10), [])
 })
+
+test('C and F clefs at different positions change the sounding pitch', () => {
+  const stepAt = (clef: string) => rawNotes(`(${clef}) x(g)`)[0].pitchStep
+  assert.deepEqual(
+    ['c1', 'c2', 'c3', 'c4', 'f2', 'f3', 'f4'].map(stepAt),
+    [5, 2, 11, 7, 7, 4, 0],
+  )
+  assert.notEqual(stepAt('c3'), stepAt('c4'))
+  assert.notEqual(stepAt('f3'), stepAt('f4'))
+})
+
+test('a clef change applies only to the notes that follow it', () => {
+  const notes = rawNotes('(c4) A(g) B(g) (c3) C(g) D(g)')
+  assert.deepEqual(
+    notes.map((note) => note.pitchStep),
+    [7, 7, 11, 11],
+  )
+  const score = convertGabcToNumberedScore(
+    '(c4) Do(g) re(h) (c3) mi(g) fa(h)',
+    '8',
+  )
+  assert.equal(score.status, 'normalized')
+  assert.deepEqual(
+    score.clefs.map((clef) => [clef.type, clef.sourceGabc]),
+    [
+      ['C', 'c4'],
+      ['C', 'c3'],
+    ],
+  )
+  assertReconstructs(flattenNotes(score), score)
+  assertIntervalsPreserved(flattenNotes(score), score)
+})
+
+test('a real chant keeps its initial clef and mid-chant change', () => {
+  const parsed = parseGabc(chant(1747).gabc)
+  const clefs = parsed.flatMap((element) =>
+    element.kind === 'clef' ? [element.clef] : [],
+  )
+  assert.deepEqual(
+    clefs.map((clef) => [clef.type, clef.sourceGabc]),
+    [
+      ['F', 'f3'],
+      ['C', 'c4'],
+    ],
+  )
+})
+
+test('notes wrap from B to C under a C clef', () => {
+  const notes = rawNotes('(c3) a(g) b(h)')
+  assert.deepEqual(
+    notes.map((note) => note.pitchStep),
+    [11, 0],
+  )
+})
+
+test('an accidental under an F clef is kept in the source pitch', () => {
+  const natural = rawNotes('(f3) a(g) b(i)')[1]
+  assert.equal(natural.accidental, undefined)
+  const flat = rawNotes('(f3) a(g) b(ixi)')[1]
+  assert.equal(flat.accidental, 'flat')
+  assert.equal(flat.pitchStep, 6)
+})
+
+test('flat clefs keep their default accidental as a source accidental', () => {
+  const score = convertGabcToNumberedScore('(cb4) Do(f) si(i)', '6')
+  const notes = flattenNotes(score)
+  assert.equal(score.clefs[0].type, 'C')
+  assert.equal(score.clefs[0].flat, true)
+  assert.equal(notes[1].sourceAccidental, 'flat')
+  assert.equal(notes[1].pitchStep, 10)
+  // B-flat against F is natural once F is normalized to C.
+  assert.equal(notes[1].accidental, undefined)
+  assertIntervalsPreserved(notes, score)
+  assertReconstructs(notes, score)
+})
+
+test('a flat clef does not alter other staff positions', () => {
+  const notes = rawNotes('(cb4) A(g) B(i)')
+  assert.equal(notes[0].accidental, undefined)
+  assert.equal(notes[1].accidental, 'flat')
+})
+
+test('real flat-clef chants no longer show a spurious accidental', () => {
+  const record = chant(1976)
+  const score = convertGabcToNumberedScore(record.gabc, record.mode)
+  const bFlat = flattenNotes(score).filter(
+    (note) => note.pitchStep === 10 && note.sourceAccidental === 'flat',
+  )
+  assert.ok(bFlat.length > 0, 'chant 1976 should contain source B-flats')
+  for (const note of bFlat) {
+    assert.equal(note.accidental, undefined)
+  }
+  assertIntervalsPreserved(flattenNotes(score), score)
+})
+
+test('Gloria Patri is a distinct section in real imported verse text', () => {
+  const tex = chant(8752).tex_verses
+  const structure = analyzeLiturgicalText(tex)
+  assert.ok(structure.gloriaPatri, 'Gloria Patri should be recognized')
+  assert.equal(structure.gloriaPatri.complete, true)
+  assert.equal(structure.gloriaPatri.phrases.length, 2)
+  assert.ok(structure.gloriaPatri.phrases[0].text.startsWith('Gloria Patri'))
+  assert.ok(structure.gloriaPatri.phrases[1].text.startsWith('Sicut erat'))
+  assert.deepEqual(
+    structure.verses.map((verse) => verse.number),
+    [2, 3, 4, 5],
+  )
+  assert.equal(structure.termination.status, 'unresolved')
+  for (const phrase of structure.gloriaPatri.phrases) {
+    assert.ok(!/euouae/i.test(phrase.text))
+  }
+})
+
+test('an incomplete Gloria is flagged without inventing the missing phrase', () => {
+  const structure = analyzeLiturgicalText(
+    '2. Laudate Dominum \\\\ 3. Gloria Patri, et Filio. Amen.',
+  )
+  assert.ok(structure.gloriaPatri)
+  assert.equal(structure.gloriaPatri.complete, false)
+  assert.equal(structure.gloriaPatri.phrases.length, 1)
+  assert.equal(structure.verses.length, 1)
+})
+
+test('Gloria phrases keep their two textual phrases separate', () => {
+  const structure = analyzeLiturgicalText(
+    'Gloria Patri, et Filio, et Spiritui Sancto. \\\\ Sicut erat in principio, et nunc, et semper, et in saecula saeculorum. Amen.',
+  )
+  assert.ok(structure.gloriaPatri)
+  assert.equal(structure.gloriaPatri.complete, true)
+  assert.equal(structure.gloriaPatri.phrases[0].text, 'Gloria Patri, et Filio, et Spiritui Sancto.')
+  assert.ok(structure.gloriaPatri.phrases[1].text.startsWith('Sicut erat'))
+})
+
+test('Gloria recognition preserves the original imported source', () => {
+  const structure = analyzeLiturgicalText(chant(8752).tex_verses)
+  assert.ok(structure.gloriaPatri)
+  for (const phrase of structure.gloriaPatri.phrases) {
+    assert.ok(phrase.source.length > 0)
+    assert.notEqual(phrase.source, phrase.text)
+  }
+})
+
+test('termination selection stays explicit and unresolved when ambiguous', () => {
+  const missing = resolveTermination({})
+  assert.equal(missing.status, 'unresolved')
+  assert.equal(missing.selected, null)
+
+  const single = resolveTermination({ variants: ['finalis C'] })
+  assert.equal(single.status, 'resolved')
+  assert.equal(single.selected, 'finalis C')
+
+  const ambiguous = resolveTermination({ variants: ['finalis C', 'finalis D'] })
+  assert.equal(ambiguous.status, 'unresolved')
+  assert.equal(ambiguous.selected, null)
+  assert.deepEqual(ambiguous.variants, ['finalis C', 'finalis D'])
+})
+
+test('EUOUAE is termination metadata, never sung lyrics', () => {
+  const structure = analyzeLiturgicalText(
+    '6. Gloria Patri, et Filio, et Spiritui Sancto. EUOUAE',
+  )
+  assert.ok(structure.gloriaPatri)
+  assert.equal(structure.gloriaPatri.phrases[0].text.includes('EUOUAE'), false)
+  assert.equal(structure.termination.euouae, 'EUOUAE')
+  assert.equal(structure.termination.status, 'unresolved')
+  assert.ok(structure.gloriaPatri.phrases[0].source.includes('EUOUAE'))
+})
+
+test('Gloria lyrics and pitches pass through the normalization pipeline', () => {
+  const gabc =
+    '(c4) Glo(g)ri(h)a(i) Pa(j)tri(k) (,) et(h) Fi(g)li(h)o(i) (::)'
+  const score = convertGabcToNumberedScore(gabc, '1')
+  assert.equal(score.status, 'normalized')
+  const syllables = score.lines.flatMap((line) => line.syllables)
+  assert.equal(
+    syllables.map((syllable) => syllable.text).join(' '),
+    'Glo ri a Pa tri et Fi li o',
+  )
+  for (const syllable of syllables) {
+    for (const neume of syllable.neumes) {
+      for (const note of neume.notes) {
+        assert.ok(note.sourceGabc.length > 0)
+      }
+    }
+  }
+  const notes = flattenNotes(score)
+  assertReconstructs(notes, score)
+  assertIntervalsPreserved(notes, score)
+})
+
