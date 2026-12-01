@@ -1,0 +1,136 @@
+import type { NumberedNote, NumberedScoreLine } from '../types/notation.ts'
+
+const ACCIDENTAL_SYMBOL: Record<NonNullable<NumberedNote['accidental']>, string> = {
+  flat: '♭',
+  natural: '♮',
+  sharp: '♯',
+}
+
+function octaveLabel(octave: number) {
+  if (octave === 0) return ''
+  const direction = octave > 0 ? 'above' : 'below'
+  const amount = Math.abs(octave)
+  return `${amount === 1 ? 'one octave' : `${amount} octaves`} ${direction}`
+}
+
+function noteLabel(note: NumberedNote) {
+  const accidental = note.accidental ? `${note.accidental} ` : ''
+  const octave = octaveLabel(note.octave)
+  return `${accidental}degree ${note.degree}${octave ? `, ${octave}` : ''}`
+}
+
+function NoteGlyph({ note }: { note: NumberedNote }) {
+  const above = note.octave > 0 ? '·'.repeat(note.octave) : ''
+  const below = note.octave < 0 ? '·'.repeat(-note.octave) : ''
+  const accidental = note.accidental ? ACCIDENTAL_SYMBOL[note.accidental] : ''
+
+  return (
+    <span
+      role="img"
+      aria-label={noteLabel(note)}
+      title={noteLabel(note)}
+      className="inline-flex flex-col items-center"
+    >
+      <span
+        aria-hidden="true"
+        className="h-2.5 text-[0.55rem] leading-none tracking-[0.12em] text-ink-muted"
+      >
+        {above || '\u00a0'}
+      </span>
+      <span
+        aria-hidden="true"
+        className="whitespace-nowrap font-serif text-[1.1rem] leading-none text-charcoal"
+      >
+        {accidental && (
+          <span className="mr-[0.03em] text-[0.78em]">{accidental}</span>
+        )}
+        {note.degree}
+      </span>
+      <span
+        aria-hidden="true"
+        className="h-2.5 text-[0.55rem] leading-none tracking-[0.12em] text-ink-muted"
+      >
+        {below || '\u00a0'}
+      </span>
+    </span>
+  )
+}
+
+function BoundaryGlyph({ boundary }: { boundary: 'short' | 'major' }) {
+  const mark = boundary === 'short' ? "'" : '||'
+  return (
+    <span
+      role="img"
+      aria-label={boundary === 'short' ? 'short pause' : 'major boundary'}
+      className="inline-flex flex-col items-center pl-0.5"
+    >
+      <span aria-hidden="true" className="h-2.5" />
+      <span
+        aria-hidden="true"
+        className="font-serif text-[1.1rem] leading-none text-charcoal"
+      >
+        {mark}
+      </span>
+      <span aria-hidden="true" className="h-2.5" />
+    </span>
+  )
+}
+
+export default function NumberedScoreLine({
+  line,
+}: {
+  line: NumberedScoreLine
+}) {
+  const lastIndex = line.syllables.length - 1
+
+  return (
+    <div className="break-inside-avoid">
+      <div className="flex flex-wrap items-start">
+        {line.syllables.map((syllable, syllableIndex) => (
+          <div
+            key={syllableIndex}
+            className={`flex max-w-full flex-col ${
+              syllable.hyphen ? 'mr-1' : 'mr-4'
+            }`}
+          >
+            <div className="flex max-w-full flex-wrap items-start gap-x-2 gap-y-1">
+              {syllable.neumes.map((neume, neumeIndex) => (
+                <div
+                  key={neumeIndex}
+                  className={`inline-flex max-w-full flex-wrap items-start justify-center gap-x-1.5 border-t pt-1 ${
+                    neume.notes.length > 1
+                      ? 'border-charcoal/40'
+                      : 'border-transparent'
+                  }`}
+                >
+                  {neume.notes.map((note, noteIndex) => (
+                    <NoteGlyph key={noteIndex} note={note} />
+                  ))}
+                </div>
+              ))}
+              {syllableIndex === lastIndex && line.boundary !== 'none' && (
+                <BoundaryGlyph boundary={line.boundary} />
+              )}
+            </div>
+            {syllable.text && (
+              <div className="mt-1.5 text-center font-serif text-[0.95rem] leading-tight text-charcoal">
+                {syllable.text}
+                {syllable.hyphen && <span aria-hidden="true">-</span>}
+              </div>
+            )}
+            {syllable.annotations.length > 0 && (
+              <div className="mt-0.5 text-center font-serif text-xs italic leading-snug text-ink-secondary">
+                {syllable.annotations.join(' ')}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      {line.annotations.length > 0 && (
+        <p className="mt-2 font-serif text-sm italic text-ink-secondary">
+          {line.annotations.join(' ')}
+        </p>
+      )}
+    </div>
+  )
+}

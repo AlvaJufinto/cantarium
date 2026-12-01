@@ -141,6 +141,8 @@ function ChantDetailContent({
                 gabc={chant.gabc}
                 gabcVerses={chant.gabc_verses}
                 texVerses={chant.tex_verses}
+                mode={chant.mode}
+                title={chantTitle(chant)}
               />
             </div>
           </section>
