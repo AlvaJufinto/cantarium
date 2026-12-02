@@ -1,6 +1,7 @@
 /**
- * Greedy page filling. Each score line is an indivisible block, so a page holds
- * as many whole lines as fit and the remainder flows to the next page.
+ * Greedy column filling. Each score line is an indivisible block, so a column
+ * holds as many whole lines as fit and the remainder flows to the next column.
+ * Two columns then form a page.
  *
  * Returns `[start, end)` index pairs into the line array.
  */

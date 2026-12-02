@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { useI18n } from '../../i18n/useI18n'
 import { chantTitle, officePartLabel } from '../../services/chantService'
 import type { Chant } from '../../types/gregobase'
+import BookmarkButton from '../ui/BookmarkButton'
 import ModeBadge from '../ui/ModeBadge'
 
 export default function ChantCard({ chant }: { chant: Chant }) {
@@ -14,7 +15,10 @@ export default function ChantCard({ chant }: { chant: Chant }) {
         <span className="text-xs uppercase tracking-widest text-burgundy">
           {officePartLabel(chant.office_part, t('common.unclassified'))}
         </span>
-        <ModeBadge mode={chant.mode} />
+        <div className="flex items-center gap-2">
+          <ModeBadge mode={chant.mode} />
+          <BookmarkButton chantId={chant.id} />
+        </div>
       </div>
       <h3 className="mt-3 font-serif text-lg leading-snug line-clamp-2">
         <Link

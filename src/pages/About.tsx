@@ -98,6 +98,22 @@ export default function About() {
 						</ul>
 
 						<p className="mt-5 text-sm">{t("about.acknowledgementsNote")}</p>
+
+						<section className="mt-10">
+							<h2 className="font-serif text-2xl text-charcoal">
+								{t("about.creatorTitle")}
+							</h2>
+							<p className="mt-3">{t("about.creatorBody1")}</p>
+							<p className="mt-3">{t("about.creatorBody2")}</p>
+							<a
+								href="https://alvajufinto.vercel.app/"
+								target="_blank"
+								rel="noreferrer"
+								className="mt-4 inline-block font-medium text-charcoal underline decoration-charcoal/30 underline-offset-4 transition-colors hover:decoration-charcoal"
+							>
+								{t("about.creatorLinkLabel")} ↗
+							</a>
+						</section>
 					</section>
 				</div>
 			</div>

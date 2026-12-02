@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router'
 import AppLayout from '../components/layout/AppLayout'
 import About from '../pages/About'
+import Bookmarks from '../pages/Bookmarks'
 import ChantDetail from '../pages/ChantDetail'
 import DivineOffice from '../pages/DivineOffice'
 import Home from '../pages/Home'
@@ -19,6 +20,7 @@ export default function AppRoutes() {
         <Route path="other-chants" element={<OtherChants />} />
         <Route path="chants/:chantId" element={<ChantDetail />} />
         <Route path="search" element={<Search />} />
+        <Route path="bookmarks" element={<Bookmarks />} />
         <Route path="about" element={<About />} />
         <Route path="*" element={<NotFound />} />
       </Route>

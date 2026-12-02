@@ -33,6 +33,8 @@ type GabcDisplayProps = {
 	texVerses: string | null;
 	mode?: string | null;
 	title?: string;
+	transcriber: string | null;
+	version: string | null;
 };
 
 export default function GabcDisplay({
@@ -41,6 +43,8 @@ export default function GabcDisplay({
 	texVerses,
 	mode,
 	title,
+	transcriber,
+	version,
 }: GabcDisplayProps) {
 	const { t } = useI18n();
 	const [notation, setNotation] = useState<NotationKind>("gregorian");
@@ -90,7 +94,13 @@ export default function GabcDisplay({
 					{notation === "gregorian" ? (
 						<GregorianScore key={gabc} gabc={gabc} />
 					) : (
-						<NumberedNotation gabc={gabc} mode={mode} title={title} />
+						<NumberedNotation
+							gabc={gabc}
+							mode={mode}
+							title={title}
+							transcriber={transcriber}
+							version={version}
+						/>
 					)}
 				</div>
 			</div>

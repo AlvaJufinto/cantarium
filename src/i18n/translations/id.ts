@@ -15,6 +15,7 @@ export const id: TranslationDictionary = {
 		mass: "Nyanyian Misa",
 		office: "Ibadat Harian",
 		other: "Nyanyian Lain",
+		bookmarks: "Bookmark",
 		about: "Tentang",
 		primary: "Utama",
 		menu: "Menu",
@@ -59,7 +60,7 @@ export const id: TranslationDictionary = {
 	footer: {
 		description:
 			"Arsip digital untuk menjelajahi nyanyian Gregorian, lengkap dengan rujukan sumber dan notasi GABC asli.",
-		copyright: "© {year} Cantarium. Hak cipta dilindungi undang-undang.",
+		copyright: "© {year} Cantarium.",
 		sourceData: "Sumber data: GregoBase.",
 	},
 	home: {
@@ -149,48 +150,67 @@ export const id: TranslationDictionary = {
 		eyebrow: "Tentang",
 		title: "Tentang Cantarium",
 		description:
-			"Sebuah inisiatif digital untuk melestarikan dan memperluas akses terhadap Gregorian Chant, khususnya di Indonesia.",
+			"Membantu lebih banyak orang mengenal, mempelajari, dan melestarikan tradisi Gregorian Chant.",
 
 		originTitle: "Awal Mula",
 		originBody1:
-			"Cantarium berawal dari pengalaman saya sebagai organis gereja dan ketertarikan terhadap Gregorian Chant. Di Indonesia, banyak musisi gereja dan anggota paduan suara lebih terbiasa membaca notasi angka dibandingkan notasi Gregorian. Hal ini menjadi salah satu hambatan untuk mengenal repertoar Gregorian Chant yang lebih luas.",
+			"Saya selalu tertarik pada tradisi musik Gereja Katolik, terutama Gregorian Chant. Sebagai organis gereja, saya berkesempatan melayani Misa dalam Ritus Romawi bentuk biasa maupun Misa Tridentina. Ketika liturgi menggunakan nyanyian Proper berbahasa Latin, saya selalu tertarik untuk mempelajarinya lebih jauh. Ada sesuatu dalam musik ini yang membuat saya ingin mengenal tradisi di baliknya.",
+
 		originBody2:
-			"Meskipun partitur tersedia, mengadaptasikannya ke dalam notasi yang lebih familiar membutuhkan waktu. Akibatnya, pilihan lagu Gregorian yang digunakan sering kali terbatas pada repertoar yang sama, sementara banyak karya lainnya belum dikenal atau dieksplorasi. Saya mengalami sendiri keterbatasan tersebut. Dari situlah muncul keinginan untuk membuat sesuatu yang dapat membantu orang mengakses, mengenal, dan mempelajari Gregorian Chant dengan lebih mudah.",
+			"Ketertarikan itu ternyata tidak selalu mudah diikuti. Banyak Gregorian Chant, terutama nyanyian Proper, tidak tersedia dalam buku nyanyian Katolik Indonesia yang familiar seperti Puji Syukur. Untuk mempelajarinya, saya harus membaca notasi Gregorian aslinya. Saya sudah cukup lama belajar membaca notasi tersebut dan dapat mengikuti melodi yang relatif sederhana, termasuk beberapa nyanyian dari Graduale Romanum edisi revisi. Namun, repertoar yang digunakan dalam Misa Tridentina sering kali jauh lebih menantang. Beberapa nyanyian Proper memiliki melodi panjang dan rumit, sehingga membutuhkan pemahaman notasi Gregorian yang lebih matang. Sampai sekarang, kemampuan itu masih terus saya pelajari.",
+
+		originBody3:
+			"Kendala lain muncul ketika saya ingin memainkan Gregorian Chant sebagai organis. Saya sering harus mencari transkripsi notasi angkanya terlebih dahulu. Jika belum tersedia, saya perlu membuatnya sendiri. Pekerjaan ini membutuhkan waktu, terutama ketika saya sedang mempersiapkan musik untuk Misa atau ingin mencoba nyanyian yang belum pernah dimainkan.",
+
+		originBody4:
+			"Saya kemudian berpikir, seharusnya ada cara yang lebih praktis untuk mengakses repertoar ini, terutama bagi musisi gereja di Indonesia yang lebih terbiasa membaca notasi angka. Dari pemikiran itulah Cantarium mulai dibangun. Proyek ini berangkat dari pengalaman pribadi: keinginan untuk mempelajari dan memainkan lebih banyak Gregorian Chant, tanpa harus selalu menghabiskan waktu tambahan untuk menyiapkan materinya.",
 
 		beliefTitle: "Mengapa Gregorian Chant?",
 		beliefBody1:
-			"Gregorian Chant bukan sekadar tradisi musik kuno. Ia memiliki akar yang kuat dalam sejarah, teologi, dan kehidupan liturgi Gereja Katolik. Bagi saya, Gregorian Chant merepresentasikan identitas musikal Katolik yang khas: musik sakral yang tumbuh dari tradisi dan spiritualitas Gereja sendiri.",
+			"Bagi saya, Gregorian Chant merupakan bagian penting dari identitas musik sakral Gereja Katolik. Melodinya menyimpan tradisi doa, teologi, dan kehidupan liturgi yang diwariskan selama berabad-abad. Gregorian Chant bukan sekadar musik dari masa lampau, melainkan bagian dari warisan rohani dan musikal Gereja.",
+
 		beliefBody2:
-			"Tradisi ini layak untuk lebih dikenal, dipraktikkan, dan mendapatkan tempat yang lebih utama dalam liturgi Katolik. Melestarikan tradisi ini bukan berarti hanya menyimpannya sebagai peninggalan sejarah atau manuskrip lama. Gregorian Chant seharusnya tetap menjadi sesuatu yang dapat dipelajari, dinyanyikan, dan dihayati.",
+			"Saya berharap Gregorian Chant semakin dikenal di kalangan umat Katolik dan mendapat tempat yang lebih besar dalam kehidupan liturgi. Tradisi sekaya ini seharusnya tidak hanya dikenal melalui buku-buku lama atau rekaman. Gregorian Chant perlu terus dinyanyikan, dipelajari, dan dihidupi dalam Gereja hingga hari ini.",
 
 		whatTitle: "Apa Itu Cantarium?",
 		whatBody1:
-			"Cantarium adalah sebuah inisiatif digital yang menghadirkan repertoar dan sumber daya Gregorian Chant dalam lingkungan yang lebih mudah diakses. Cantarium menyediakan katalog nyanyian beserta notasinya, baik notasi Gregorian tradisional maupun notasi angka Indonesia.",
+			"Cantarium adalah platform digital untuk menjelajahi Gregorian Chant. Di dalamnya, pengguna dapat menemukan katalog nyanyian beserta notasi kotak Gregorian dan notasi angka Indonesia.",
+
 		whatBody2:
-			"Pengguna dapat menjelajahi lagu, mempelajari melodinya, serta mengekspor materi musik dalam berbagai format digital. Bagi mereka yang belum terbiasa membaca notasi Gregorian, notasi angka dapat menjadi titik awal untuk mempelajarinya. Notasi angka bukan dimaksudkan untuk menggantikan notasi aslinya, melainkan menjadi jembatan antara pengetahuan yang sudah dimiliki dengan tradisi musik yang dapat mereka kenal lebih jauh.",
+			"Pengguna juga dapat mempelajari melodi setiap nyanyian dan mengekspor materinya ke dalam format digital. Notasi angka disediakan sebagai bantuan bagi mereka yang lebih terbiasa menggunakannya. Dengan begitu, mereka dapat mulai mempelajari repertoar Gregorian tanpa harus langsung menguasai notasi aslinya.",
 
 		approachTitle: "Pendekatan Kami",
 		approachBody1:
-			"Cantarium memanfaatkan teknologi untuk mengurangi hambatan praktis dalam mengakses Gregorian Chant. Digitalisasi bukanlah tujuan akhir, melainkan sarana agar repertoar Gregorian lebih mudah dijelajahi dan dipelajari. Hal ini menjadi penting terutama di Indonesia, di mana peningkatan pemahaman terhadap notasi Gregorian dapat membantu lebih banyak musisi, penyanyi, dan komunitas liturgi untuk mengenal tradisi ini.",
+			"Saya melihat teknologi sebagai sarana untuk mempermudah orang mengakses dan mempelajari repertoar ini. Sebuah nyanyian seharusnya tidak sulit dijangkau hanya karena sumber yang tersedia menggunakan notasi yang belum familiar bagi sebagian orang. Cantarium berusaha mengumpulkan materi tersebut dan menyediakan alat bantu agar musisi serta komunitas liturgi dapat menggunakannya.",
+
 		approachBody2:
-			"Cantarium merupakan inisiatif yang terus dikembangkan. Tujuannya bukan menciptakan ulang Gregorian Chant, melainkan turut mendukung keberlangsungannya dalam kehidupan Gereja.",
+			"Cantarium masih terus dikembangkan. Saya berharap proyek ini dapat ikut menjaga agar Gregorian Chant tetap dikenal dan dinyanyikan dalam kehidupan Gereja, khususnya di tengah komunitas Katolik Indonesia.",
+
+		creatorTitle: "Tentang Pembuat",
+		creatorBody1:
+			"Cantarium dibuat oleh Stanislaus Alva, seorang organis gereja dan software engineer yang memiliki ketertarikan pada musik sakral, sejarah liturgi, serta tradisi Gereja Katolik dari masa lampau.",
+
+		creatorBody2:
+			"Proyek ini mempertemukan dua bidang yang dekat dengan kesehariannya: musik dan pengembangan perangkat lunak. Berawal dari kebutuhan pribadi untuk mempelajari dan memainkan Gregorian Chant dengan lebih mudah, Cantarium kemudian dikembangkan dengan harapan dapat bermanfaat bagi musisi dan komunitas gereja lainnya.",
+
+		creatorLinkLabel: "Kunjungi website pribadi",
 
 		acknowledgementsTitle: "Ucapan Terima Kasih",
 		acknowledgementsBody:
-			"Cantarium dikembangkan dengan memanfaatkan karya dan sumber daya dari berbagai proyek open-source yang telah ada sebelumnya. Kontribusi mereka menjadi referensi penting dalam pengembangan inisiatif ini.",
+			"Cantarium tidak akan terbentuk seperti sekarang tanpa karya dan sumber daya dari beberapa proyek yang sudah lebih dahulu hadir. Saya berterima kasih kepada mereka yang telah membagikan karyanya dan membantu komunitas Gregorian Chant mengakses sumber daya tersebut.",
 
 		credits: {
 			gregobase:
-				"Salah satu sumber awal repertoar Gregorian Chant dan transkripsi GABC.",
+				"Salah satu sumber awal untuk repertoar Gregorian Chant dan transkripsi GABC.",
 			jgabc:
-				"Referensi teknis sekaligus sumber inspirasi dalam pengolahan data dan notasi Gregorian Chant.",
-			exsurge: "Library open-source untuk merender notasi Gregorian Chant.",
-			gregorio:
-				"Proyek dan ekosistem open-source yang berfokus pada notasi serta typesetting Gregorian Chant.",
+				"Referensi teknis yang membantu pengolahan data dan notasi Gregorian Chant.",
+			exsurge:
+				"Library open-source yang digunakan untuk merender notasi Gregorian Chant.",
+			gregorio: "Proyek open-source untuk notasi dan typesetting Gregorian.",
 		},
 
 		acknowledgementsNote:
-			"Cantarium merupakan inisiatif independen dan tidak berafiliasi dengan proyek-proyek tersebut.",
+			"Cantarium merupakan proyek independen dan tidak berafiliasi dengan proyek-proyek tersebut.",
 	},
 
 	notFound: {
@@ -228,6 +248,21 @@ export const id: TranslationDictionary = {
 			allSources: "Semua sumber",
 			clearAll: "Hapus semua filter",
 		},
+	},
+	bookmark: {
+		add: "Tambah bookmark",
+		remove: "Hapus bookmark",
+	},
+	bookmarks: {
+		eyebrow: "Bookmark",
+		title: "Nyanyian tersimpan",
+		description:
+			"Nyanyian yang Anda tandai, tersimpan di browser ini. Yang terbaru muncul lebih dahulu.",
+		emptyTitle: "Belum ada bookmark",
+		emptyMessage:
+			"Tandai nyanyian dari katalog dan nyanyian itu akan muncul di sini.",
+		missing: "{count} nyanyian yang ditandai tidak lagi ada di arsip.",
+		removeMissing: "Hapus bookmark yang tidak tersedia",
 	},
 	chant: {
 		notFoundEyebrow: "Tidak ditemukan",
@@ -307,6 +342,8 @@ export const id: TranslationDictionary = {
 		zoomIn: "Perbesar",
 		fitPage: "Sesuaikan halaman dengan layar",
 		fitWidth: "Sesuaikan dengan lebar dokumen",
+		viewScroll: "Gulir",
+		viewPage: "Halaman",
 		exportPng: "Ekspor halaman ini sebagai PNG 300 DPI",
 		exportPngAll: "Ekspor setiap halaman sebagai file PNG 300 DPI terpisah",
 		exportPdf: "Ekspor seluruh dokumen sebagai PDF multi-halaman",

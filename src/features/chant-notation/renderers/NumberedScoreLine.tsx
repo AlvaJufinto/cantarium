@@ -44,10 +44,23 @@ function noteLabel(note: NumberedNote, t: Translate) {
   })}${octave ? `, ${octave}` : ''}`
 }
 
+function OctaveDots({ count }: { count: number }) {
+  if (count === 0) return <span aria-hidden="true" className="h-1.5" />
+
+  return (
+    <span
+      aria-hidden="true"
+      className="flex h-1.5 items-center gap-0.5 text-charcoal"
+    >
+      {Array.from({ length: count }, (_, index) => (
+        <span key={index} className="size-1 rounded-full bg-current" />
+      ))}
+    </span>
+  )
+}
+
 function NoteGlyph({ note }: { note: NumberedNote }) {
   const { t } = useI18n()
-  const above = note.octave > 0 ? '·'.repeat(note.octave) : ''
-  const below = note.octave < 0 ? '·'.repeat(-note.octave) : ''
   const accidental = note.accidental ? ACCIDENTAL_SYMBOL[note.accidental] : ''
   const label = noteLabel(note, t)
 
@@ -58,12 +71,7 @@ function NoteGlyph({ note }: { note: NumberedNote }) {
       title={label}
       className="inline-flex flex-col items-center"
     >
-      <span
-        aria-hidden="true"
-        className="h-2.5 text-[0.55rem] leading-none tracking-[0.12em] text-ink-muted"
-      >
-        {above || '\u00a0'}
-      </span>
+      <OctaveDots count={note.octave > 0 ? note.octave : 0} />
       <span
         aria-hidden="true"
         className="whitespace-nowrap font-serif text-[1.1rem] leading-none text-charcoal"
@@ -73,12 +81,7 @@ function NoteGlyph({ note }: { note: NumberedNote }) {
         )}
         {note.degree}
       </span>
-      <span
-        aria-hidden="true"
-        className="h-2.5 text-[0.55rem] leading-none tracking-[0.12em] text-ink-muted"
-      >
-        {below || '\u00a0'}
-      </span>
+      <OctaveDots count={note.octave < 0 ? -note.octave : 0} />
     </span>
   )
 }
@@ -96,14 +99,14 @@ function BoundaryGlyph({ boundary }: { boundary: 'short' | 'major' }) {
       }
       className="inline-flex flex-col items-center pl-0.5"
     >
-      <span aria-hidden="true" className="h-2.5" />
+      <span aria-hidden="true" className="h-1.5" />
       <span
         aria-hidden="true"
         className="font-serif text-[1.1rem] leading-none text-charcoal"
       >
         {mark}
       </span>
-      <span aria-hidden="true" className="h-2.5" />
+      <span aria-hidden="true" className="h-1.5" />
     </span>
   )
 }
@@ -129,7 +132,7 @@ export default function NumberedScoreLine({
               {syllable.neumes.map((neume, neumeIndex) => (
                 <div
                   key={neumeIndex}
-                  className={`inline-flex max-w-full flex-wrap items-start justify-center gap-x-1.5 border-t pt-1 ${
+                  className={`inline-flex max-w-full flex-wrap items-start justify-center gap-x-1.5 border-t pt-0.5 ${
                     neume.notes.length > 1
                       ? 'border-charcoal/40'
                       : 'border-transparent'

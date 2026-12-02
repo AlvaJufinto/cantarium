@@ -922,3 +922,43 @@ test('Gloria lyrics and pitches pass through the normalization pipeline', () => 
   assertIntervalsPreserved(notes, score)
 })
 
+function sungText(score: NumberedScore) {
+  return score.lines
+    .flatMap((line) => line.syllables)
+    .map((syllable) => syllable.text + (syllable.hyphen ? '' : ' '))
+    .join('')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+test('an abbreviated Gloria expands to the full doxology without new notes', () => {
+  const record = chant(4021)
+  const score = convertGabcToNumberedScore(record.gabc, record.mode)
+  const rawNoteCount = parseGabc(record.gabc).flatMap((element) =>
+    element.kind === 'neume' ? element.notes : [],
+  ).length
+
+  assert.equal(
+    sungText(score),
+    'SIGNUM magnum appáruit in caelo: múlier amícta sole, et luna sub pédibus ejus, et in cápite ejus coróna stellárum duódecim. Cantáte Dómino cánticum novum: quia mirabília fecit. ' +
+      'Glória Patri, et Fílio, et Spirítui Sancto. Sicut erat in princípio, et nunc, et semper, et in sǽcula sæculórum. Amen.',
+  )
+  assert.equal(score.noteCount, rawNoteCount)
+  assert.equal(flattenNotes(score).length, rawNoteCount)
+  assert.ok(!/EUOUAE/i.test(sungText(score)))
+  assert.ok(!/Gloria Patri, etc\.|G\.P\.|Glória ao Pai/.test(sungText(score)))
+  assertReconstructs(flattenNotes(score), score)
+  assertIntervalsPreserved(flattenNotes(score), score)
+})
+
+test('a full Gloria already present in the source is left unchanged', () => {
+  const record = chant(7277)
+  const score = convertGabcToNumberedScore(record.gabc, record.mode)
+  const text = sungText(score)
+
+  assert.ok(text.includes('Glória Patri, et Fílio et Spirítui Sancto.'))
+  assert.ok(text.includes('Sicut erat in princípio, et nunc et semper'))
+  assert.equal(text.match(/Glória Patri/g)?.length, 1)
+  assert.equal(text.match(/Sicut erat/g)?.length, 1)
+})
+

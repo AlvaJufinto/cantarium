@@ -29,6 +29,10 @@ export const mmToPx = (mm: number) => (mm / MM_PER_INCH) * CSS_DPI;
 export const PAGE_WIDTH_PX = mmToPx(A4.widthMm);
 export const PAGE_HEIGHT_PX = mmToPx(A4.heightMm);
 export const CONTENT_WIDTH_PX = mmToPx(A4.widthMm - A4.marginMm * 2);
+/** Gap between the two notation columns on a page, in CSS px. */
+export const COLUMN_GAP_PX = 24;
+/** Each page is laid out as two columns side by side. */
+export const COLUMN_WIDTH_PX = (CONTENT_WIDTH_PX - COLUMN_GAP_PX) / 2;
 export const CONTENT_HEIGHT_MM =
 	A4.heightMm -
 	A4.marginMm * 2 -

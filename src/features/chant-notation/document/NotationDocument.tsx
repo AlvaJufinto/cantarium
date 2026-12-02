@@ -20,11 +20,11 @@ import {
 
 import { useI18n } from "../../../i18n/useI18n";
 import NumberedScoreLineView from "../renderers/NumberedScoreLine.tsx";
-import type { NumberedScore } from "../types/notation.ts";
+import type { NumberedScore, NumberedScoreLine } from "../types/notation.ts";
 import A4Page from "./A4Page.tsx";
 import {
+	COLUMN_WIDTH_PX,
 	CONTENT_HEIGHT_PX,
-	CONTENT_WIDTH_PX,
 	LINE_GAP_PX,
 	MAX_ZOOM,
 	MIN_ZOOM,
@@ -39,6 +39,7 @@ import { useLineHeights } from "./useLineHeights.ts";
 import { useViewportGestures } from "./useViewportGestures.ts";
 
 type FitMode = "page" | "width" | "none";
+type ViewMode = "scroll" | "page";
 type ExportKind = "png-page" | "png-all" | "pdf";
 
 const clampZoom = (zoom: number) =>
@@ -82,9 +83,13 @@ function ToolButton({
 export default function NotationDocument({
 	score,
 	title,
+	transcriber,
+	version,
 }: {
 	score: NumberedScore;
 	title: string;
+	transcriber: string | null;
+	version: string | null;
 }) {
 	const { t } = useI18n();
 	const { ref: measureRef, heights } = useLineHeights(score.lines);
@@ -95,6 +100,7 @@ export default function NotationDocument({
 
 	const [manualZoom, setManualZoom] = useState(1);
 	const [fit, setFit] = useState<FitMode>("page");
+	const [view, setView] = useState<ViewMode>("scroll");
 	const [currentPage, setCurrentPage] = useState(0);
 	const [immersive, setImmersive] = useState(false);
 	const [busy, setBusy] = useState<ExportKind | null>(null);
@@ -105,14 +111,27 @@ export default function NotationDocument({
 			return [];
 		}
 
-		return paginate(
+		// Fill the left column, then the right, then start a new page.
+		const columns = paginate(
 			heights,
 			CONTENT_HEIGHT_PX - PAGE_SAFETY_PX,
 			LINE_GAP_PX,
-		).map(([start, end], index) => ({
-			index,
-			lines: score.lines.slice(start, end),
-		}));
+		);
+		const result: {
+			index: number;
+			columns: NumberedScoreLine[][];
+		}[] = [];
+
+		for (let index = 0; index < columns.length; index += 2) {
+			result.push({
+				index: result.length,
+				columns: columns
+					.slice(index, index + 2)
+					.map(([start, end]) => score.lines.slice(start, end)),
+			});
+		}
+
+		return result;
 	}, [heights, score.lines]);
 
 	const safePage = Math.min(currentPage, Math.max(0, pages.length - 1));
@@ -180,9 +199,26 @@ export default function NotationDocument({
 		setCurrentPage(clamped);
 	};
 
+	const goToPage = (index: number) => {
+		const clamped = Math.max(0, Math.min(index, pages.length - 1));
+
+		if (view === "page") {
+			setCurrentPage(clamped);
+			return;
+		}
+
+		scrollToPage(clamped);
+	};
+
+	const changeView = (next: ViewMode) => {
+		if (next === view) return;
+		if (next === "page") setFit("page");
+		setView(next);
+	};
+
 	useEffect(() => {
 		const viewport = viewportRef.current;
-		if (!viewport || pages.length === 0) return;
+		if (view !== "scroll" || !viewport || pages.length === 0) return;
 
 		let frame = 0;
 
@@ -220,7 +256,7 @@ export default function NotationDocument({
 			viewport.removeEventListener("scroll", onScroll);
 			if (frame) cancelAnimationFrame(frame);
 		};
-	}, [pages.length, viewportRef]);
+	}, [pages.length, view, viewportRef]);
 
 	useEffect(() => {
 		const onChange = () => {
@@ -337,14 +373,18 @@ export default function NotationDocument({
 			}
 		>
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line bg-white px-2 py-2 sm:px-3">
-				<span className="hidden min-w-0 max-w-[22ch] truncate font-serif text-sm text-charcoal sm:block">
+				<span
+					className={`min-w-0 max-w-[22ch] truncate font-serif text-sm text-charcoal ${
+						immersive ? "block" : "hidden sm:block"
+					}`}
+				>
 					{title}
 				</span>
 
 				<div className="flex items-center gap-1">
 					<ToolButton
 						title={t("notation.previousPage")}
-						onClick={() => scrollToPage(safePage - 1)}
+						onClick={() => goToPage(safePage - 1)}
 						disabled={safePage <= 0}
 					>
 						<ChevronLeft size={16} />
@@ -356,7 +396,7 @@ export default function NotationDocument({
 
 					<ToolButton
 						title={t("notation.nextPage")}
-						onClick={() => scrollToPage(safePage + 1)}
+						onClick={() => goToPage(safePage + 1)}
 						disabled={pages.length === 0 || safePage >= pages.length - 1}
 					>
 						<ChevronRight size={16} />
@@ -398,6 +438,20 @@ export default function NotationDocument({
 						onClick={() => setFit("width")}
 						active={fit === "width"}
 						label={t("notation.width")}
+					/>
+
+					<ToolButton
+						title={t("notation.viewScroll")}
+						onClick={() => changeView("scroll")}
+						active={view === "scroll"}
+						label={t("notation.viewScroll")}
+					/>
+
+					<ToolButton
+						title={t("notation.viewPage")}
+						onClick={() => changeView("page")}
+						active={view === "page"}
+						label={t("notation.viewPage")}
 					/>
 				</div>
 
@@ -460,31 +514,93 @@ export default function NotationDocument({
 				}`}
 				{...gestures}
 			>
-				<div className="min-h-full p-6">
-					<div className="mx-auto w-fit" style={{ zoom }}>
-						<div className="flex flex-col items-center gap-6">
-							{pages.map((page) => (
-								<div
-									key={page.index}
-									className="shrink-0 shadow-[0_12px_32px_rgba(17,24,39,0.16)] ring-1 ring-line/70"
-								>
+				{view === "page" && pages.length > 0 && (
+					<>
+						<button
+							type="button"
+							aria-label={t("notation.previousPage")}
+							onPointerDown={(event) => event.stopPropagation()}
+							onClick={() => goToPage(safePage - 1)}
+							disabled={safePage <= 0}
+							className="absolute inset-y-0 left-0 z-10 flex w-12 items-center justify-center text-ink-secondary transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-20 sm:w-16"
+						>
+							<span className="flex size-9 items-center justify-center rounded-full border border-line bg-white/85 shadow-sm">
+								<ChevronLeft size={18} />
+							</span>
+						</button>
+
+						<button
+							type="button"
+							aria-label={t("notation.nextPage")}
+							onPointerDown={(event) => event.stopPropagation()}
+							onClick={() => goToPage(safePage + 1)}
+							disabled={safePage >= pages.length - 1}
+							className="absolute inset-y-0 right-0 z-10 flex w-12 items-center justify-center text-ink-secondary transition-colors hover:bg-black/5 disabled:cursor-not-allowed disabled:opacity-20 sm:w-16"
+						>
+							<span className="flex size-9 items-center justify-center rounded-full border border-line bg-white/85 shadow-sm">
+								<ChevronRight size={18} />
+							</span>
+						</button>
+					</>
+				)}
+
+				<div
+					className={
+						view === "page"
+							? "flex h-full items-center justify-center p-6"
+							: "min-h-full p-6"
+					}
+				>
+					<div
+						className={view === "page" ? "shrink-0" : "mx-auto w-fit"}
+						style={{ zoom }}
+					>
+						{view === "page" ? (
+							pages.length > 0 ? (
+								<div className="shadow-[0_12px_32px_rgba(17,24,39,0.16)] ring-1 ring-line/70">
 									<A4Page
-										lines={page.lines}
-										pageNumber={page.index + 1}
+										columns={pages[safePage].columns}
+										pageNumber={pages[safePage].index + 1}
 										pageCount={pages.length}
 										title={title}
+										transcriber={transcriber}
+										version={version}
 										originalFinalis={score.originalFinalis}
-										showMetadata={page.index === 0}
+										showMetadata={pages[safePage].index === 0}
 									/>
 								</div>
-							))}
-
-							{pages.length === 0 && (
+							) : (
 								<p className="py-24 text-sm italic text-ink-muted">
 									{t("notation.preparing")}
 								</p>
-							)}
-						</div>
+							)
+						) : (
+							<div className="flex flex-col items-center gap-6">
+								{pages.map((page) => (
+									<div
+										key={page.index}
+										className="shrink-0 shadow-[0_12px_32px_rgba(17,24,39,0.16)] ring-1 ring-line/70"
+									>
+										<A4Page
+											columns={page.columns}
+											pageNumber={page.index + 1}
+											pageCount={pages.length}
+											title={title}
+											transcriber={transcriber}
+											version={version}
+											originalFinalis={score.originalFinalis}
+											showMetadata={page.index === 0}
+										/>
+									</div>
+								))}
+
+								{pages.length === 0 && (
+									<p className="py-24 text-sm italic text-ink-muted">
+										{t("notation.preparing")}
+									</p>
+								)}
+							</div>
+						)}
 					</div>
 				</div>
 			</div>
@@ -494,7 +610,7 @@ export default function NotationDocument({
 				aria-hidden="true"
 				className="pointer-events-none fixed left-[-100000px] top-0 opacity-0"
 			>
-				<div ref={measureRef} style={{ width: `${CONTENT_WIDTH_PX}px` }}>
+				<div ref={measureRef} style={{ width: `${COLUMN_WIDTH_PX}px` }}>
 					{score.lines.map((line, index) => (
 						<div key={index} data-measure-line className="flow-root">
 							<NumberedScoreLineView line={line} />
@@ -511,10 +627,12 @@ export default function NotationDocument({
 				{pages.map((page) => (
 					<A4Page
 						key={page.index}
-						lines={page.lines}
+						columns={page.columns}
 						pageNumber={page.index + 1}
 						pageCount={pages.length}
 						title={title}
+						transcriber={transcriber}
+						version={version}
 						originalFinalis={score.originalFinalis}
 						showMetadata={page.index === 0}
 					/>

@@ -3,6 +3,7 @@ import ChantMetadata from '../components/catalogue/ChantMetadata'
 import ChantSourceList from '../components/catalogue/ChantSourceList'
 import ChantTagList from '../components/catalogue/ChantTagList'
 import GabcDisplay from '../components/notation/GabcDisplay'
+import BookmarkButton from '../components/ui/BookmarkButton'
 import { ErrorState, LoadingState } from '../components/ui/DatasetStatus'
 import ModeBadge from '../components/ui/ModeBadge'
 import PageContainer from '../components/ui/PageContainer'
@@ -129,6 +130,7 @@ function ChantDetailContent({
           <span>{t('chant.chantNumber', { id: chant.id })}</span>
           {chant.version && <span>{chant.version}</span>}
           {chant.initial === 1 && <span>{t('chant.decorativeInitial')}</span>}
+          <BookmarkButton chantId={chant.id} className="sm:ml-auto" />
         </div>
       </header>
 
@@ -148,6 +150,8 @@ function ChantDetailContent({
                 texVerses={chant.tex_verses}
                 mode={chant.mode}
                 title={title(chant)}
+                transcriber={chant.transcriber}
+                version={chant.version}
               />
             </div>
           </section>

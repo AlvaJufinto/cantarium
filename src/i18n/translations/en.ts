@@ -13,6 +13,7 @@ export const en = {
 		mass: "Mass Chants",
 		office: "Divine Office",
 		other: "Other Chants",
+		bookmarks: "Bookmarks",
 		about: "About",
 		primary: "Primary",
 		menu: "Menu",
@@ -147,48 +148,68 @@ export const en = {
 		eyebrow: "About",
 		title: "About Cantarium",
 		description:
-			"A digital initiative dedicated to preserving and making Gregorian Chant more accessible, especially in Indonesia.",
+			"Making the tradition of Gregorian Chant easier to discover, study, and keep alive.",
 
 		originTitle: "Where It Began",
 		originBody1:
-			"Cantarium began with my experience as a church organist and an interest in Gregorian Chant. In Indonesia, many church musicians and choir members are more familiar with numbered musical notation than with traditional Gregorian notation. This creates a barrier to exploring the wider Gregorian repertoire.",
+			"I have always been drawn to the musical traditions of the Catholic Church, especially Gregorian Chant. As a church organist, I have had the opportunity to serve at both the Ordinary Form of the Mass and the Traditional Latin Mass. Whenever the liturgy includes Latin Proper chants, I find myself particularly drawn to them. There is something about this music that makes me want to learn more about the tradition behind it.",
+
 		originBody2:
-			"Even when chants are available, adapting them into a more familiar notation can be time-consuming. As a result, the same limited selection of chants is often used repeatedly, while much of the repertoire remains unfamiliar and underexplored. Having encountered this myself, I wanted to create something that could make Gregorian Chant easier to access, explore, and learn.",
+			"That interest also comes with a few practical challenges. Many Gregorian chants, especially the Proper chants, are not found in familiar Indonesian hymnals such as Puji Syukur. To learn them, I have to go back to the original Gregorian notation. I have spent time learning to read it and can follow relatively simple melodies, including some chants from the revised Graduale Romanum. The chants used in the Traditional Latin Mass, however, can be considerably more demanding. Some Proper melodies are long and intricate, and reading them takes a level of familiarity that I am still working towards.",
+
+		originBody3:
+			"There is another side to this problem in my work as an organist. When I want to play a Gregorian chant, I often have to look for its numbered-notation transcription first. If one is not available, preparing it myself takes time. It is a small task on its own, but it adds up, especially when preparing music for liturgy or exploring chants I have not played before.",
+
+		originBody4:
+			"I started thinking about how much easier this process could be if Gregorian Chant were available in a form that more Indonesian musicians could work with. That idea eventually became Cantarium. It grew out of my own experience: wanting to explore more of this repertoire, while often having to spend extra time just preparing the material to study or play.",
 
 		beliefTitle: "Why Gregorian Chant",
 		beliefBody1:
-			"Gregorian Chant is more than an old musical tradition. It is deeply rooted in the history, theology, and liturgical life of the Catholic Church. To me, it represents a distinctly Catholic musical identity: a form of sacred music shaped by the Church’s own tradition and spirituality.",
+			"For me, Gregorian Chant is closely tied to what makes Catholic sacred music distinctive. Its melodies carry centuries of prayer, theology, and liturgical tradition. It is not simply music from an earlier period of history; it belongs to the spiritual and musical heritage of the Church.",
+
 		beliefBody2:
-			"I believe it deserves to be better understood, more widely practiced, and given a more prominent place in Catholic liturgy. Preserving this tradition should not mean keeping it behind the pages of historical manuscripts. It should remain something people can learn, sing, and experience.",
+			"I would like to see Gregorian Chant become more familiar in Catholic communities and find a more prominent place in liturgical life. A tradition this rich should not remain something people only encounter in old books or recordings. It should be heard, studied, and sung in our churches today.",
 
 		whatTitle: "What Is Cantarium",
 		whatBody1:
-			"Cantarium is a digital initiative that brings Gregorian Chant repertoire and resources into a more accessible environment. It provides a catalogue of chants with their corresponding musical notation, including traditional Gregorian notation and Indonesian numbered notation.",
+			"Cantarium is a digital platform for exploring Gregorian Chant. It brings together a catalogue of chants, their original Gregorian square notation, and Indonesian numbered notation in one place.",
+
 		whatBody2:
-			"Users can explore individual chants, study their melodies, and export musical materials in digital formats. For those unfamiliar with Gregorian notation, numbered notation can serve as a starting point. It is not intended to replace the original notation, but to bridge the gap between what people already know and the tradition they can discover.",
+			"The platform also lets users study individual melodies and export their musical materials as digital files. Numbered notation is included to help those who are more comfortable with it get started. It serves as a practical aid, while the original Gregorian notation remains at the heart of the repertoire.",
 
 		approachTitle: "Our Approach",
 		approachBody1:
-			"Cantarium uses technology to reduce practical barriers to accessing Gregorian Chant. Rather than treating digitization as an end in itself, the goal is to make the repertoire easier to explore and learn. This is particularly important in Indonesia, where greater familiarity with Gregorian notation could help more musicians, singers, and liturgical communities engage with this tradition.",
+			"I see technology as a way to make this repertoire easier to work with. A chant that is difficult to find, read, or prepare should not remain out of reach simply because the available resources are unfamiliar to its potential users. Cantarium brings these materials together and offers tools that can help musicians and liturgical communities engage with them.",
+
 		approachBody2:
-			"Cantarium is an ongoing initiative. Its purpose is not to reinvent Gregorian Chant, but to contribute to its continued presence in the life of the Church.",
+			"The project is still growing. I hope it can contribute, in its own small way, to keeping Gregorian Chant present in the life of the Church, particularly among Catholic communities in Indonesia.",
+
+		creatorTitle: "About the Creator",
+		creatorBody1:
+			"Cantarium was created by Stanislaus Alva, a church organist and software engineer. He has a particular interest in sacred music, liturgical history, and the older traditions of the Catholic Church.",
+
+		creatorBody2:
+			"The project brings together two parts of his life: music and software development. What began as a personal effort to make Gregorian Chant easier to study and play has grown into an initiative he hopes will be useful to other musicians and communities as well.",
+
+		creatorLinkLabel: "Visit my personal website",
 
 		acknowledgementsTitle: "Acknowledgements",
 		acknowledgementsBody:
-			"Cantarium builds upon the work of existing open-source projects and resources. Their contributions have been important references in the development of this initiative.",
+			"Cantarium would not have taken its current shape without the work of several existing projects and resources. I am grateful for the people who have made their work available to the wider Gregorian Chant community.",
 
 		credits: {
 			gregobase:
-				"An initial source of Gregorian Chant repertoire and GABC transcriptions.",
+				"An early source for Gregorian Chant repertoire and GABC transcriptions.",
 			jgabc:
-				"A technical reference and source of inspiration for working with Gregorian Chant data and notation.",
-			exsurge: "An open-source library for rendering Gregorian Chant notation.",
+				"A technical reference that helped inform the handling of Gregorian Chant data and notation.",
+			exsurge:
+				"An open-source library used for rendering Gregorian Chant notation.",
 			gregorio:
-				"An open-source project and ecosystem dedicated to Gregorian Chant notation and typesetting.",
+				"An open-source project for Gregorian notation and typesetting.",
 		},
 
 		acknowledgementsNote:
-			"Cantarium is an independent initiative and is not affiliated with these projects.",
+			"Cantarium is an independent project and is not affiliated with these projects.",
 	},
 
 	notFound: {
@@ -226,6 +247,21 @@ export const en = {
 			allSources: "All sources",
 			clearAll: "Clear all filters",
 		},
+	},
+	bookmark: {
+		add: "Add bookmark",
+		remove: "Remove bookmark",
+	},
+	bookmarks: {
+		eyebrow: "Bookmarks",
+		title: "Saved chants",
+		description:
+			"Your bookmarked chants, kept in this browser. The most recently saved appear first.",
+		emptyTitle: "No bookmarks yet",
+		emptyMessage:
+			"Bookmark a chant from the catalogue and it will appear here.",
+		missing: "{count} bookmarked chants are no longer in the archive.",
+		removeMissing: "Remove unavailable bookmarks",
 	},
 	chant: {
 		notFoundEyebrow: "Not found",
@@ -304,6 +340,8 @@ export const en = {
 		zoomIn: "Zoom in",
 		fitPage: "Fit page to screen",
 		fitWidth: "Fit document width",
+		viewScroll: "Scroll",
+		viewPage: "Page",
 		exportPng: "Export the current page as a 300 DPI PNG",
 		exportPngAll: "Export every page as separate 300 DPI PNG files",
 		exportPdf: "Export the whole document as a multi-page PDF",

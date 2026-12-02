@@ -13,10 +13,14 @@ export default function NumberedNotation({
   gabc,
   mode,
   title,
+  transcriber,
+  version,
 }: {
   gabc: string
   mode?: string | null
   title?: string
+  transcriber: string | null
+  version: string | null
 }) {
   const { t } = useI18n()
   const state = useMemo<NotationState>(() => {
@@ -79,6 +83,8 @@ export default function NumberedNotation({
       <NotationDocument
         score={state.score}
         title={title?.trim() || t('notation.defaultTitle')}
+        transcriber={transcriber}
+        version={version}
       />
     </div>
   )
