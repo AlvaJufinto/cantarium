@@ -122,7 +122,7 @@ export default function GabcDisplay({
         )}
       </details>*/}
 
-			{gabcVerses && (
+			{/*{gabcVerses && (
 				<div>
 					<h3 className="text-xs uppercase tracking-widest text-ink-muted">
 						{t("notation.gabcVerses")}
@@ -131,7 +131,7 @@ export default function GabcDisplay({
 						{gabcVerses}
 					</pre>
 				</div>
-			)}
+			)}*/}
 
 			{liturgical && (
 				<div>
@@ -185,7 +185,7 @@ export default function GabcDisplay({
 						</section>
 					)}
 
-					<details className="group mt-3">
+					{/*<details className="group mt-3">
 						<summary className="flex cursor-pointer list-none items-center justify-between gap-4 border border-line bg-offwhite px-3 py-2 text-xs uppercase tracking-widest text-ink-muted">
 							<span>{t("notation.gregorioSource")}</span>
 							<span className="group-open:hidden">{t("notation.showRaw")}</span>
@@ -196,7 +196,7 @@ export default function GabcDisplay({
 						<pre className="mt-0 max-h-72 overflow-auto whitespace-pre-wrap break-words border border-t-0 border-line bg-white p-4 font-mono text-xs leading-relaxed text-charcoal">
 							{texVerses}
 						</pre>
-					</details>
+					</details>*/}
 				</div>
 			)}
 		</div>
