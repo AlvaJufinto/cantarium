@@ -6,6 +6,7 @@ import { analyzeLiturgicalText } from "../../features/chant-notation/liturgical/
 import NumberedNotation from "../../features/chant-notation/renderers/NumberedNotation";
 import type { TranslationKey } from "../../i18n";
 import { useI18n } from "../../i18n/useI18n";
+import { normalizeGabc } from "../../lib/gabc/normalize";
 import GregorianScore from "./GregorianScore";
 
 type NotationKind = "gregorian" | "numbered";
@@ -39,7 +40,6 @@ type GabcDisplayProps = {
 
 export default function GabcDisplay({
 	gabc,
-	gabcVerses,
 	texVerses,
 	mode,
 	title,
@@ -49,6 +49,7 @@ export default function GabcDisplay({
 	const { t } = useI18n();
 	const [notation, setNotation] = useState<NotationKind>("gregorian");
 	const liturgical = texVerses ? analyzeLiturgicalText(texVerses) : null;
+	const source = normalizeGabc(gabc);
 
 	const terminationMessage = () => {
 		if (!liturgical) return "";
@@ -92,10 +93,10 @@ export default function GabcDisplay({
 				</div>
 				<div className="border border-t-0 border-line bg-white p-4 md:p-6">
 					{notation === "gregorian" ? (
-						<GregorianScore key={gabc} gabc={gabc} />
+						<GregorianScore key={source} gabc={source} />
 					) : (
 						<NumberedNotation
-							gabc={gabc}
+							gabc={source}
 							mode={mode}
 							title={title}
 							transcriber={transcriber}
@@ -106,21 +107,23 @@ export default function GabcDisplay({
 			</div>
 
 			{/*<details className="group">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-4 border border-line bg-offwhite px-3 py-2 text-xs uppercase tracking-widest text-ink-muted">
-          <span>{t('notation.gabcSource')}</span>
-          <span className="group-open:hidden">{t('notation.showRaw')}</span>
-          <span className="hidden group-open:inline">{t('notation.hideRaw')}</span>
-        </summary>
-        {gabc.trim() ? (
-          <pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words border border-t-0 border-line bg-white p-4 font-mono text-xs leading-relaxed text-charcoal">
-            {gabc}
-          </pre>
-        ) : (
-          <p className="border border-t-0 border-line bg-white p-4 text-sm italic text-ink-muted">
-            {t('notation.noGabc')}
-          </p>
-        )}
-      </details>*/}
+				<summary className="flex cursor-pointer list-none items-center justify-between gap-4 border border-line bg-offwhite px-3 py-2 text-xs uppercase tracking-widest text-ink-muted">
+					<span>{t("notation.gabcSource")}</span>
+					<span className="group-open:hidden">{t("notation.showRaw")}</span>
+					<span className="hidden group-open:inline">
+						{t("notation.hideRaw")}
+					</span>
+				</summary>
+				{gabc.trim() ? (
+					<pre className="max-h-96 overflow-auto whitespace-pre-wrap break-words border border-t-0 border-line bg-white p-4 font-mono text-xs leading-relaxed text-charcoal">
+						{gabc}
+					</pre>
+				) : (
+					<p className="border border-t-0 border-line bg-white p-4 text-sm italic text-ink-muted">
+						{t("notation.noGabc")}
+					</p>
+				)}
+			</details>*/}
 
 			{/*{gabcVerses && (
 				<div>

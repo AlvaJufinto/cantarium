@@ -67,55 +67,13 @@ const compactLatin = (value: string) =>
 
 /**
  * Some sources encode only the Gloria Patri incipit and an EUOUAE termination.
- * The sung text is still the full doxology, so keep the source neumes but
- * expand their lyrics from this canonical text.
+ * The full doxology is reported as text, but never spread across the source
+ * neumes: the source has no melody for the middle of the doxology, and the
+ * EUOUAE notes are a termination cadence, not syllable slots.
  */
-const GLORIA_PATRI_SYLLABLES: ReadonlyArray<{
-  text: string
-  hyphen: boolean
-}> = [
-  { text: 'Gló', hyphen: true },
-  { text: 'ri', hyphen: true },
-  { text: 'a', hyphen: false },
-  { text: 'Pa', hyphen: true },
-  { text: 'tri,', hyphen: false },
-  { text: 'et', hyphen: false },
-  { text: 'Fí', hyphen: true },
-  { text: 'li', hyphen: true },
-  { text: 'o,', hyphen: false },
-  { text: 'et', hyphen: false },
-  { text: 'Spi', hyphen: true },
-  { text: 'rí', hyphen: true },
-  { text: 'tu', hyphen: true },
-  { text: 'i', hyphen: false },
-  { text: 'Sanc', hyphen: true },
-  { text: 'to.', hyphen: false },
-  { text: 'Si', hyphen: true },
-  { text: 'cut', hyphen: false },
-  { text: 'e', hyphen: true },
-  { text: 'rat', hyphen: false },
-  { text: 'in', hyphen: false },
-  { text: 'prin', hyphen: true },
-  { text: 'cí', hyphen: true },
-  { text: 'pi', hyphen: true },
-  { text: 'o,', hyphen: false },
-  { text: 'et', hyphen: false },
-  { text: 'nunc,', hyphen: false },
-  { text: 'et', hyphen: false },
-  { text: 'sem', hyphen: true },
-  { text: 'per,', hyphen: false },
-  { text: 'et', hyphen: false },
-  { text: 'in', hyphen: false },
-  { text: 'sǽ', hyphen: true },
-  { text: 'cu', hyphen: true },
-  { text: 'la', hyphen: false },
-  { text: 'sæ', hyphen: true },
-  { text: 'cu', hyphen: true },
-  { text: 'ló', hyphen: true },
-  { text: 'rum.', hyphen: false },
-  { text: 'A', hyphen: true },
-  { text: 'men.', hyphen: false },
-]
+const GLORIA_PATRI_TEXT =
+  'Glória Patri, et Fílio, et Spirítui Sancto. ' +
+  'Sicut erat in princípio, et nunc, et semper, et in sǽcula sæculórum. Amen.'
 
 const EUOUAE_VOWELS = ['e', 'u', 'o', 'u', 'a', 'e']
 
@@ -300,10 +258,13 @@ export function convertGabcToNumberedScore(
   const markedAbbreviation = /\.\.\.|…|\betc\b|\bg\.?\s*p\.?\b/i.test(
     stripDiacritics(gabc),
   )
-  const expandGloria =
+  const abbreviatedGloria =
     gloriaStartIndex !== null &&
     !hasSicut &&
     (euouaeElements.size > 0 || markedAbbreviation)
+  const doxology = abbreviatedGloria
+    ? { text: GLORIA_PATRI_TEXT, reason: 'melody-not-encoded' as const }
+    : undefined
 
   const resolution = resolveFinalis(mode, explicitFinalis)
   const normalized = resolution.status === 'normalized'
@@ -353,7 +314,6 @@ export function convertGabcToNumberedScore(
   const boundaries = new Map<number, BoundaryInfo>()
   let current: NumberedSyllable | null = null
   let pendingAnnotations: string[] = []
-  let gloriaCursor: number | null = null
 
   const flush = () => {
     if (!current) return
@@ -391,25 +351,10 @@ export function convertGabcToNumberedScore(
     existing.annotations = mergeAnnotations(existing.annotations, annotations)
   }
 
-  const finishGloria = () => {
-    if (gloriaCursor === null) return
-    if (gloriaCursor < GLORIA_PATRI_SYLLABLES.length) {
-      flush()
-      // The remaining doxology has no neumes in the source; keep the text
-      // without inventing notes.
-      for (let index = gloriaCursor; index < GLORIA_PATRI_SYLLABLES.length; index += 1) {
-        const syllable = GLORIA_PATRI_SYLLABLES[index]
-        syllables.push({
-          text: syllable.text,
-          hyphen: syllable.hyphen,
-          neumes: [],
-          annotations: [],
-          sourceGabc: '',
-        })
-      }
-    }
-    gloriaCursor = null
-  }
+  // EUOUAE is a mnemonic, not a lyric. Keep each vowel as an annotation under
+  // its own note group so the cadence aligns like the Gregorian rendering.
+  const euouaeAnnotations = (index: number, lyric: ParsedLyric | null) =>
+    euouaeElements.has(index) && lyric ? [lyricText(lyric)] : []
 
   const handleNeume = (
     element: Extract<ParsedElement, { kind: 'neume' }>,
@@ -428,16 +373,7 @@ export function convertGabcToNumberedScore(
       let text = lyricText(lyric)
       let hyphen = lyricType === 1 || lyricType === 2
 
-      if (gloriaCursor !== null) {
-        const syllable = GLORIA_PATRI_SYLLABLES[gloriaCursor]
-        if (syllable) {
-          text = syllable.text
-          hyphen = syllable.hyphen
-          gloriaCursor += 1
-        } else {
-          gloriaCursor = null
-        }
-      } else if (euouaeElements.has(index)) {
+      if (euouaeElements.has(index)) {
         // Keep the termination neumes, but not the EUOUAE mnemonic as lyrics.
         text = ''
         hyphen = false
@@ -447,7 +383,11 @@ export function convertGabcToNumberedScore(
         text,
         hyphen,
         neumes: [neume],
-        annotations: mergeAnnotations(pendingAnnotations, annotations),
+        annotations: mergeAnnotations(
+          pendingAnnotations,
+          annotations,
+          euouaeAnnotations(index, lyric),
+        ),
         sourceGabc: element.sourceGabc,
       }
       pendingAnnotations = []
@@ -495,16 +435,7 @@ export function convertGabcToNumberedScore(
     }
 
     let hyphen = lyricType === 1 || lyricType === 2
-    if (gloriaCursor !== null) {
-      const syllable = GLORIA_PATRI_SYLLABLES[gloriaCursor]
-      if (syllable) {
-        text = syllable.text
-        hyphen = syllable.hyphen
-        gloriaCursor += 1
-      } else {
-        gloriaCursor = null
-      }
-    } else if (euouaeElements.has(index)) {
+    if (euouaeElements.has(index)) {
       text = ''
       hyphen = false
     }
@@ -515,18 +446,24 @@ export function convertGabcToNumberedScore(
         text,
         hyphen,
         neumes: [],
-        annotations: mergeAnnotations(pendingAnnotations, annotations),
+        annotations: mergeAnnotations(
+          pendingAnnotations,
+          annotations,
+          euouaeAnnotations(index, lyric),
+        ),
         sourceGabc: element.sourceGabc,
       })
       pendingAnnotations = []
     } else {
-      pendingAnnotations.push(...annotations)
+      pendingAnnotations.push(
+        ...annotations,
+        ...euouaeAnnotations(index, lyric),
+      )
     }
   }
 
   for (let index = 0; index < elements.length; index += 1) {
     const element = elements[index]
-    if (index === gloriaStartIndex && expandGloria) gloriaCursor = 0
 
     switch (element.kind) {
       case 'neume':
@@ -536,7 +473,6 @@ export function convertGabcToNumberedScore(
         handleText(element, index)
         break
       case 'divider': {
-        finishGloria()
         const lyric = element.lyric
         const directive = lyric ? directiveText(lyric) : ''
         const annotations = annotationList(element.alText)
@@ -549,7 +485,6 @@ export function convertGabcToNumberedScore(
     }
   }
 
-  finishGloria()
   flush()
 
   const leading = boundaries.get(0)
@@ -593,6 +528,7 @@ export function convertGabcToNumberedScore(
       clefs,
       noteCount: pitchPositions.length,
       lines,
+      ...(doxology ? { doxology } : {}),
     }
   }
 
@@ -608,5 +544,6 @@ export function convertGabcToNumberedScore(
     clefs,
     noteCount: pitchPositions.length,
     lines,
+    ...(doxology ? { doxology } : {}),
   }
 }

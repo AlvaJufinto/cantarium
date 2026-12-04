@@ -310,6 +310,9 @@ export const en = {
 		verses: "Verses",
 		gloriaPatri: "Gloria Patri",
 		incompleteGloria: "The Gloria Patri text is incomplete in this source.",
+		abbreviatedGloria: "Gloria Patri abbreviated in the source",
+		abbreviatedGloriaDetail:
+			"The source notates only the incipit and the EUOUAE termination. The full doxology text is shown below, but its melody is not encoded, so it is not aligned to the termination notes.",
 		gregorioSource: "GregorioTeX source",
 		terminationAmbiguous:
 			"Multiple termination formulas exist; the source does not choose one.",

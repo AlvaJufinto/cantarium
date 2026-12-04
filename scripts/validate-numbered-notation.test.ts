@@ -21,6 +21,7 @@ import {
   resolveTermination,
 } from '../src/features/chant-notation/liturgical/structure.ts'
 import { paginate } from '../src/features/chant-notation/document/paginate.ts'
+import { normalizeGabc } from '../src/lib/gabc/normalize.ts'
 import type {
   NumberedNote,
   NumberedScore,
@@ -905,6 +906,7 @@ test('Gloria lyrics and pitches pass through the normalization pipeline', () => 
     '(c4) Glo(g)ri(h)a(i) Pa(j)tri(k) (,) et(h) Fi(g)li(h)o(i) (::)'
   const score = convertGabcToNumberedScore(gabc, '1')
   assert.equal(score.status, 'normalized')
+  assert.equal(score.doxology, undefined)
   const syllables = score.lines.flatMap((line) => line.syllables)
   assert.equal(
     syllables.map((syllable) => syllable.text).join(' '),
@@ -931,24 +933,108 @@ function sungText(score: NumberedScore) {
     .trim()
 }
 
-test('an abbreviated Gloria expands to the full doxology without new notes', () => {
+test('an abbreviated Gloria is reported, not spread across the termination neumes', () => {
   const record = chant(4021)
   const score = convertGabcToNumberedScore(record.gabc, record.mode)
-  const rawNoteCount = parseGabc(record.gabc).flatMap((element) =>
-    element.kind === 'neume' ? element.notes : [],
-  ).length
+  const rawNoteCount = rawNotes(record.gabc).length
 
-  assert.equal(
-    sungText(score),
-    'SIGNUM magnum appáruit in caelo: múlier amícta sole, et luna sub pédibus ejus, et in cápite ejus coróna stellárum duódecim. Cantáte Dómino cánticum novum: quia mirabília fecit. ' +
-      'Glória Patri, et Fílio, et Spirítui Sancto. Sicut erat in princípio, et nunc, et semper, et in sǽcula sæculórum. Amen.',
-  )
   assert.equal(score.noteCount, rawNoteCount)
   assert.equal(flattenNotes(score).length, rawNoteCount)
-  assert.ok(!/EUOUAE/i.test(sungText(score)))
-  assert.ok(!/Gloria Patri, etc\.|G\.P\.|Glória ao Pai/.test(sungText(score)))
+  assert.ok(score.doxology, 'the abbreviated doxology should be reported')
+  assert.equal(score.doxology.reason, 'melody-not-encoded')
+  assert.equal(
+    score.doxology.text,
+    'Glória Patri, et Fílio, et Spirítui Sancto. Sicut erat in princípio, et nunc, et semper, et in sǽcula sæculórum. Amen.',
+  )
+
+  const syllables = score.lines.flatMap((line) => line.syllables)
+  assert.ok(sungText(score).endsWith('Glória Patri.'))
+  assert.ok(!/Sicut erat|et Fílio|EUOUAE/i.test(sungText(score)))
+
+  // The source's own lyrics must keep their notes; no text-only syllables.
+  for (const syllable of syllables) {
+    if (syllable.text) {
+      assert.ok(
+        syllable.neumes.length > 0,
+        `"${syllable.text}" must keep its source neumes`,
+      )
+    }
+  }
+
+  // The EUOUAE notes are preserved, but the mnemonic is not sung.
+  const termination = syllables.filter((syllable) => syllable.text === '')
+  assert.ok(termination.length > 0)
+  assert.ok(termination.every((syllable) => syllable.neumes.length > 0))
+  assert.deepEqual(
+    termination.map((syllable) => syllable.annotations.at(-1)),
+    ['E', 'u', 'o', 'u', 'a', 'e'],
+  )
+  assert.ok(!syllables.some((syllable) => /euouae/i.test(syllable.text)))
+
   assertReconstructs(flattenNotes(score), score)
   assertIntervalsPreserved(flattenNotes(score), score)
+})
+
+test('an abbreviated Gloria in another mode keeps every source note', () => {
+  const gabc =
+    '(c4) Glo(g)ri(h)a(i) Pa(j)tri(k) (::) E(l) u(l) o(l) u(l) a(l) e(l) (::)'
+  const score = convertGabcToNumberedScore(gabc, '1')
+  assert.equal(score.status, 'normalized')
+  assert.ok(score.doxology)
+  assert.equal(score.noteCount, rawNotes(gabc).length)
+
+  const syllables = score.lines.flatMap((line) => line.syllables)
+  assert.deepEqual(
+    syllables
+      .filter((syllable) => syllable.text)
+      .map((syllable) => syllable.text),
+    ['Glo', 'ri', 'a', 'Pa', 'tri'],
+  )
+  const termination = syllables.filter((syllable) => !syllable.text)
+  assert.equal(termination.length, 6)
+  assert.deepEqual(
+    termination.map((syllable) => syllable.annotations.at(-1)),
+    ['E', 'u', 'o', 'u', 'a', 'e'],
+  )
+  for (const syllable of syllables) {
+    if (syllable.text) assert.ok(syllable.neumes.length > 0)
+  }
+  assertReconstructs(flattenNotes(score), score)
+  assertIntervalsPreserved(flattenNotes(score), score)
+})
+
+test('a Gloria incipit marked G.P. is reported even without EUOUAE', () => {
+  const gabc = '(c4) Glo(g)ri(h)a(i) Pa(j)tri(k) <i>G.P.</i> (::)'
+  const score = convertGabcToNumberedScore(gabc, '1')
+  assert.ok(score.doxology)
+  assert.equal(score.noteCount, rawNotes(gabc).length)
+
+  const syllables = score.lines.flatMap((line) => line.syllables)
+  assert.ok(!syllables.some((syllable) => /g\.?\s*p\.?/i.test(syllable.text)))
+  assert.ok(!syllables.some((syllable) => syllable.text === ''))
+})
+
+test('multi-part GABC is joined into one plain score', () => {
+  const record = chant(7631)
+  const parts = JSON.parse(record.gabc) as Array<[string, string]>
+  const normalized = normalizeGabc(record.gabc)
+
+  assert.ok(!normalized.trimStart().startsWith('['))
+  assert.ok(!normalized.includes('\\u00ed'))
+  assert.ok(!normalized.includes('\\begin'))
+  assert.ok(normalized.includes('(cb4)O(f) Crux'))
+  assert.equal(
+    normalized,
+    parts
+      .filter(([kind]) => kind === 'gabc')
+      .map(([, body]) => body.trim())
+      .join(' '),
+  )
+})
+
+test('plain GABC is returned unchanged', () => {
+  const gabc = '(c4) Test(g) score(h)'
+  assert.equal(normalizeGabc(gabc), gabc)
 })
 
 test('a full Gloria already present in the source is left unchanged', () => {
@@ -956,6 +1042,7 @@ test('a full Gloria already present in the source is left unchanged', () => {
   const score = convertGabcToNumberedScore(record.gabc, record.mode)
   const text = sungText(score)
 
+  assert.equal(score.doxology, undefined)
   assert.ok(text.includes('Glória Patri, et Fílio et Spirítui Sancto.'))
   assert.ok(text.includes('Sicut erat in princípio, et nunc et semper'))
   assert.equal(text.match(/Glória Patri/g)?.length, 1)

@@ -62,6 +62,16 @@ export interface NumberedScoreLine {
 }
 
 /**
+ * A source that notates only the Gloria Patri incipit and an EUOUAE
+ * termination has no melody for the middle of the doxology. The text is
+ * reported separately instead of being attached to the termination neumes.
+ */
+export interface DoxologyInfo {
+  text: string
+  reason: 'melody-not-encoded'
+}
+
+/**
  * `normalized` is the only state with a C finalis. `unresolved` means no
  * reliable mode/finalis was available; `conflict` means the mode and an
  * explicit finalis disagree. Both non-normalized states display untransposed
@@ -84,4 +94,6 @@ export interface NumberedScore {
   clefs: ClefInfo[]
   noteCount: number
   lines: NumberedScoreLine[]
+  /** Present when the source abbreviates the Gloria Patri without its melody. */
+  doxology?: DoxologyInfo
 }

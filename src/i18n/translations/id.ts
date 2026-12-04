@@ -311,6 +311,9 @@ export const id: TranslationDictionary = {
 		verses: "Ayat",
 		gloriaPatri: "Gloria Patri",
 		incompleteGloria: "Teks Gloria Patri dalam sumber ini tidak lengkap.",
+		abbreviatedGloria: "Gloria Patri disingkat dalam sumber",
+		abbreviatedGloriaDetail:
+			"Sumber hanya menotasikan incipit dan penutup EUOUAE. Teks Gloria Patri lengkap ditampilkan di bawah, tetapi melodinya tidak dikodekan, sehingga tidak diselaraskan dengan nada penutup.",
 		gregorioSource: "Sumber GregorioTeX",
 		terminationAmbiguous:
 			"Terdapat beberapa formula penutup; sumber tidak memilih salah satunya.",
