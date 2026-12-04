@@ -10,6 +10,7 @@ import {
   alterationOf,
   finalisLetterForMode,
   letterOfPitchPosition,
+  modalReferenceAlteration,
   parseFinalisLetter,
   parseMode,
   PITCH_NAMES,
@@ -106,25 +107,22 @@ function normalizedSemitone(note: NumberedNote) {
 
 function assertIntervalsPreserved(notes: NumberedNote[], score: NumberedScore) {
   assert.equal(score.status, 'normalized')
-  const transposition = score.transpositionSemitones
-  assert.ok(transposition !== null)
+  const finalisLetter = finalisLetterOf(score)
 
   for (const note of notes) {
+    const expectedAlteration =
+      alterationOf(note.sourceAccidental) -
+      modalReferenceAlteration(score.mode, finalisLetter, note.degree)
     assert.equal(
-      normalizedSemitone(note),
-      sourceSemitone(note) + transposition,
-      'each normalized pitch must be the source pitch plus the transposition',
+      alterationOf(note.accidental),
+      expectedAlteration,
+      'the displayed accidental must be relative to the modal reference',
     )
   }
 
   for (let index = 1; index < notes.length; index += 1) {
     const previous = notes[index - 1]
     const note = notes[index]
-    assert.equal(
-      normalizedSemitone(note) - normalizedSemitone(previous),
-      sourceSemitone(note) - sourceSemitone(previous),
-      'chromatic intervals must survive transposition',
-    )
     assert.equal(
       note.normalizedPitchPosition - previous.normalizedPitchPosition,
       note.pitchPosition - previous.pitchPosition,
@@ -181,67 +179,35 @@ test('all eight modes normalize to C and keep their mode number', () => {
 })
 
 test('modal scales normalize to the expected degrees and accidentals', () => {
+  const natural = (gabc: string): Array<string | undefined> =>
+    Array.from({ length: rawNotes(gabc).length }, () => undefined)
+  const dorian = '(c4) Do(d) re(e) mi(f) fa(g) sol(h) la(i) si(j) do(k)'
+  const phrygian = '(c4) Do(e) re(f) mi(g) fa(h) sol(i) la(j) si(k) do(l)'
+  const lydian = '(c4) Do(f) re(g) mi(h) fa(i) sol(j) la(k) si(l) do(m)'
+  const mixolydian = '(c4) Do(g) re(h) mi(i) fa(j) sol(k) la(l) si(m) do(n)'
+  const sharpFourth: Array<string | undefined> = [
+    undefined,
+    undefined,
+    undefined,
+    'sharp',
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+  ]
   const examples: Array<{
     mode: string
     gabc: string
     accidentals: Array<string | undefined>
   }> = [
-    {
-      mode: '1',
-      gabc: '(c4) Do(d) re(e) mi(f) fa(g) sol(h) la(i) si(j) do(k)',
-      accidentals: [
-        undefined,
-        undefined,
-        'flat',
-        undefined,
-        undefined,
-        undefined,
-        'flat',
-        undefined,
-      ],
-    },
-    {
-      mode: '3',
-      gabc: '(c4) Do(e) re(f) mi(g) fa(h) sol(i) la(j) si(k) do(l)',
-      accidentals: [
-        undefined,
-        'flat',
-        'flat',
-        undefined,
-        undefined,
-        'flat',
-        'flat',
-        undefined,
-      ],
-    },
-    {
-      mode: '5',
-      gabc: '(c4) Do(f) re(g) mi(h) fa(i) sol(j) la(k) si(l) do(m)',
-      accidentals: [
-        undefined,
-        undefined,
-        undefined,
-        'sharp',
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-      ],
-    },
-    {
-      mode: '7',
-      gabc: '(c4) Do(g) re(h) mi(i) fa(j) sol(k) la(l) si(m) do(n)',
-      accidentals: [
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        undefined,
-        'flat',
-        undefined,
-      ],
-    },
+    { mode: '1', gabc: dorian, accidentals: natural(dorian) },
+    { mode: '2', gabc: dorian, accidentals: natural(dorian) },
+    { mode: '3', gabc: phrygian, accidentals: natural(phrygian) },
+    { mode: '4', gabc: phrygian, accidentals: natural(phrygian) },
+    { mode: '5', gabc: lydian, accidentals: sharpFourth },
+    { mode: '6', gabc: lydian, accidentals: sharpFourth },
+    { mode: '7', gabc: mixolydian, accidentals: natural(mixolydian) },
+    { mode: '8', gabc: mixolydian, accidentals: natural(mixolydian) },
   ]
 
   for (const example of examples) {
@@ -267,6 +233,117 @@ test('modal scales normalize to the expected degrees and accidentals', () => {
     assertReconstructs(notes, score)
     assertIntervalsPreserved(notes, score)
   }
+})
+
+test('default modal degrees carry no accidental', () => {
+  const cases: Array<{ mode: string; gabc: string; degrees: number[] }> = [
+    { mode: '1', gabc: '(c4) Do(f) re(j)', degrees: [3, 7] },
+    { mode: '3', gabc: '(c4) Do(f)', degrees: [2] },
+    { mode: '5', gabc: '(c4) Do(ixi)', degrees: [4] },
+    { mode: '7', gabc: '(c4) Do(m)', degrees: [7] },
+  ]
+  for (const example of cases) {
+    const notes = flattenNotes(
+      convertGabcToNumberedScore(example.gabc, example.mode),
+    )
+    assert.deepEqual(
+      notes.map((note) => note.degree),
+      example.degrees,
+      example.gabc,
+    )
+    assert.deepEqual(
+      notes.map((note) => note.accidental),
+      example.degrees.map(() => undefined),
+      example.gabc,
+    )
+  }
+})
+
+test('chromatic alterations outside the modal reference stay visible', () => {
+  const cases: Array<{
+    mode: string
+    gabc: string
+    degree: number
+    accidental: string
+  }> = [
+    { mode: '1', gabc: '(c4) Do(f#f)', degree: 3, accidental: 'sharp' },
+    { mode: '1', gabc: '(c4) Do(ixi)', degree: 6, accidental: 'flat' },
+    { mode: '3', gabc: '(c4) Do(f#f)', degree: 2, accidental: 'sharp' },
+    { mode: '5', gabc: '(c4) Do(i)', degree: 4, accidental: 'sharp' },
+    { mode: '5', gabc: '(c4) Do(i#i)', degree: 4, accidental: 'double-sharp' },
+    { mode: '7', gabc: '(c4) Do(f#f)', degree: 7, accidental: 'sharp' },
+    { mode: '7', gabc: '(c4) Do(exe)', degree: 6, accidental: 'flat' },
+  ]
+  for (const example of cases) {
+    const note = flattenNotes(
+      convertGabcToNumberedScore(example.gabc, example.mode),
+    )[0]
+    assert.equal(note.degree, example.degree, example.gabc)
+    assert.equal(note.accidental, example.accidental, example.gabc)
+  }
+})
+
+test('natural signs follow the modal reference', () => {
+  const lydian = flattenNotes(
+    convertGabcToNumberedScore('(cb4) Do(i) re(iyi) mi(ixi)', '6'),
+  )
+  assert.deepEqual(
+    lydian.map((note) => note.sourceAccidental),
+    ['flat', 'natural', 'flat'],
+  )
+  assert.deepEqual(
+    lydian.map((note) => note.accidental),
+    [undefined, 'sharp', undefined],
+  )
+
+  const dorian = flattenNotes(
+    convertGabcToNumberedScore('(c4) Do(ixi) re(iyi) mi(ixi)', '1'),
+  )
+  assert.deepEqual(
+    dorian.map((note) => note.sourceAccidental),
+    ['flat', 'natural', 'flat'],
+  )
+  assert.deepEqual(
+    dorian.map((note) => note.accidental),
+    ['flat', undefined, 'flat'],
+  )
+})
+
+test('modal references transpose with the finalis', () => {
+  // D Dorian: F and C are natural degrees.
+  assert.equal(modalReferenceAlteration(1, 1, 3), 0)
+  assert.equal(modalReferenceAlteration(1, 1, 7), 0)
+  // C Dorian: the same pattern makes E-flat and B-flat the reference.
+  assert.equal(modalReferenceAlteration(1, 0, 3), -1)
+  assert.equal(modalReferenceAlteration(1, 0, 7), -1)
+  // F Lydian expects B-flat; without a mode the natural letters are the reference.
+  assert.equal(modalReferenceAlteration(5, 3, 4), -1)
+  assert.equal(modalReferenceAlteration(null, 1, 6), 0)
+})
+
+test('octave transposition keeps the same modal numbers', () => {
+  const low = flattenNotes(
+    convertGabcToNumberedScore('(c4) Do(d) re(e) mi(f)', '1'),
+  )
+  const high = flattenNotes(
+    convertGabcToNumberedScore('(c4) Do(k) re(l) mi(m)', '1'),
+  )
+  assert.deepEqual(
+    low.map((note) => note.degree),
+    high.map((note) => note.degree),
+  )
+  assert.deepEqual(
+    low.map((note) => note.accidental),
+    high.map((note) => note.accidental),
+  )
+  assert.deepEqual(
+    high.map((note) => note.pitchPosition),
+    low.map((note) => note.pitchPosition + 7),
+  )
+  assert.deepEqual(
+    low.map((note) => note.octave),
+    high.map((note) => note.octave),
+  )
 })
 
 test('a diatonic scale converts to the expected modal numbers', () => {
@@ -299,7 +376,7 @@ test('a diatonic scale converts to the expected modal numbers', () => {
     notes.map((note) => note.normalizedPitchPosition),
     [7, 8, 9, 10, 11, 12, 13, 14],
   )
-  assert.equal(notes[6].accidental, 'flat')
+  assert.equal(notes[6].accidental, undefined)
   assertReconstructs(notes, score)
   assertIntervalsPreserved(notes, score)
 })
@@ -413,11 +490,11 @@ test('tritones are transposed, not corrected by musica ficta', () => {
 })
 
 test('C-flat and B-sharp keep their diatonic letter across the octave boundary', () => {
-  // D Dorian: Cb is a double-flat seventh, not a B; B# is a sharp sixth, not a C.
+  // D Dorian: Cb is a flat seventh, not a B; B# is a sharp sixth, not a C.
   const cb = flattenNotes(convertGabcToNumberedScore('(c4) Do(jxj)', '1'))[0]
   assert.equal(cb.sourceAccidental, 'flat')
   assert.equal(cb.degree, 7)
-  assert.equal(cb.accidental, 'double-flat')
+  assert.equal(cb.accidental, 'flat')
 
   const bSharp = flattenNotes(
     convertGabcToNumberedScore('(c4) Do(i#i)', '1'),
@@ -428,13 +505,13 @@ test('C-flat and B-sharp keep their diatonic letter across the octave boundary',
 })
 
 test('double accidentals are represented instead of discarded', () => {
-  // F-flat is already a flat third in D Dorian, so it becomes a double flat.
-  const score = convertGabcToNumberedScore('(c4) Do(fxf)', '1')
+  // B-sharp is a double-sharp fourth against the B-flat of the mode V reference.
+  const score = convertGabcToNumberedScore('(c4) Do(i#i)', '5')
   assert.equal(score.status, 'normalized')
   const note = flattenNotes(score)[0]
-  assert.equal(note.sourceAccidental, 'flat')
-  assert.equal(note.degree, 3)
-  assert.equal(note.accidental, 'double-flat')
+  assert.equal(note.sourceAccidental, 'sharp')
+  assert.equal(note.degree, 4)
+  assert.equal(note.accidental, 'double-sharp')
 })
 
 test('register dots follow the normalized finalis across octave boundaries', () => {
@@ -593,21 +670,23 @@ test('real chants preserve every source pitch and accidental', () => {
   }
 })
 
-test('round-trip transposition restores original semitones and spelling', () => {
+test('normalization preserves original pitch spelling and transposition', () => {
   const record = chant(132)
   const score = convertGabcToNumberedScore(record.gabc, record.mode)
   assert.equal(score.status, 'normalized')
   const transposition = score.transpositionSemitones
   assert.ok(transposition !== null)
   const finalisLetter = finalisLetterOf(score)
+  assert.equal(transposition, -absoluteSemitone(finalisLetter))
 
   for (const note of flattenNotes(score)) {
-    assert.equal(normalizedSemitone(note) - transposition, sourceSemitone(note))
     assert.equal(
       note.normalizedPitchPosition + finalisLetter,
       note.pitchPosition,
     )
+    assert.equal(note.pitchStep, ((sourceSemitone(note) % 12) + 12) % 12)
   }
+  assertIntervalsPreserved(flattenNotes(score), score)
 })
 
 test('accidentals appear in real chants', () => {

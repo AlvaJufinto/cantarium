@@ -13,11 +13,11 @@ import type {
 } from '../parsers/gabc-parser.ts'
 import { parseGabc } from '../parsers/gabc-parser.ts'
 import {
-  absoluteSemitone,
   accidentalFromAlteration,
   alterationOf,
   chooseReferencePitchPosition,
   finalisLetterForMode,
+  modalReferenceAlteration,
   parseFinalisLetter,
   parseMode,
   PITCH_NAMES,
@@ -268,11 +268,10 @@ export function convertGabcToNumberedScore(
 
   const resolution = resolveFinalis(mode, explicitFinalis)
   const normalized = resolution.status === 'normalized'
+  const resolvedMode = normalized ? resolution.mode : null
   let finalisLetter = 0
-  let transpositionSemitones = 0
   if (resolution.status === 'normalized') {
     finalisLetter = resolution.finalisLetter
-    transpositionSemitones = resolution.transpositionSemitones
   }
 
   const finalPitchPosition = pitchPositions[pitchPositions.length - 1]
@@ -291,13 +290,17 @@ export function convertGabcToNumberedScore(
       normalizedPitchPosition,
       referencePitchPosition,
     )
-    // `pitchStep` loses Cb/B# octave crossings, so rebuild the source semitone
-    // from the diatonic position and the source accidental instead.
-    const normalizedAlteration =
-      absoluteSemitone(note.pitchPosition, alterationOf(note.accidental)) +
-      transpositionSemitones -
-      absoluteSemitone(normalizedPitchPosition)
-    const accidental = accidentalFromAlteration(normalizedAlteration)
+    // The source accidental is absolute; the display accidental is the
+    // difference from the mode's own reference scale, so default modal flats
+    // disappear while genuine chromatic alterations remain.
+    const referenceAlteration = modalReferenceAlteration(
+      resolvedMode,
+      finalisLetter,
+      degree,
+    )
+    const accidental = accidentalFromAlteration(
+      alterationOf(note.accidental) - referenceAlteration,
+    )
     return {
       degree,
       octave,

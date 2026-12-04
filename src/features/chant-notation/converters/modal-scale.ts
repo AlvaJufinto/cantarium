@@ -32,6 +32,22 @@ const MODE_FINALIS: Record<number, number> = {
   8: 4,
 }
 
+/**
+ * Semitones above the finalis for each degree of the modal reference. These
+ * are the scales from the numbered-notation convention, not modern tonal keys:
+ * modes V/VI use B-flat, while the others are diatonic.
+ */
+const MODE_REFERENCE_INTERVALS: Record<number, readonly number[]> = {
+  1: [0, 2, 3, 5, 7, 9, 10],
+  2: [0, 2, 3, 5, 7, 9, 10],
+  3: [0, 1, 3, 5, 7, 8, 10],
+  4: [0, 1, 3, 5, 7, 8, 10],
+  5: [0, 2, 4, 5, 7, 9, 11],
+  6: [0, 2, 4, 5, 7, 9, 11],
+  7: [0, 2, 4, 5, 7, 9, 10],
+  8: [0, 2, 4, 5, 7, 9, 10],
+}
+
 export function parseMode(mode: string | null | undefined): number | null {
   if (!mode) return null
   const value = Number(mode)
@@ -41,6 +57,26 @@ export function parseMode(mode: string | null | undefined): number | null {
 
 export function finalisLetterForMode(mode: number): number {
   return MODE_FINALIS[mode] ?? 0
+}
+
+/**
+ * Default alteration of a degree in the mode's reference scale, measured
+ * against the natural letter. A chant in mode V on F therefore expects B-flat
+ * on degree 4. With no mode, the natural letters are the reference.
+ */
+export function modalReferenceAlteration(
+  mode: number | null,
+  finalisLetter: number,
+  degree: number,
+): number {
+  const intervals = mode === null ? undefined : MODE_REFERENCE_INTERVALS[mode]
+  if (!intervals || degree < 1 || degree > 7) return 0
+  const naturalInterval =
+    (NATURAL_SEMITONE[(finalisLetter + degree - 1) % 7] -
+      NATURAL_SEMITONE[finalisLetter] +
+      12) %
+    12
+  return intervals[degree - 1] - naturalInterval
 }
 
 /** Parse an explicit finalis letter (A-G), or null when absent/invalid. */

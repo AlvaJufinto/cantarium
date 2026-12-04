@@ -11,8 +11,8 @@ export interface NumberedNote {
   /** Register relative to the normalized C reference: positive is above, negative below. */
   octave: number
   /**
-   * Accidental needed to write the normalized pitch against the C-major
-   * reference (C D E F G A B). Undefined means the note is natural.
+   * Accidental to display relative to the selected mode's reference scale.
+   * Undefined means the pitch belongs to that scale, so no accidental is shown.
    */
   accidental?: Accidental
   /** Accidental encoded in the source GABC, kept for traceability. */
